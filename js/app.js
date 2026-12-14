@@ -98,12 +98,6 @@
     weight.op = null;
   }
 
-  function legalStates(prec) {
-    const steps = 45 * Math.pow(10, prec) + 1;
-    const kinds = steps + steps + (2 * steps - 1) + 1;
-    return 7 * 2 * kinds;
-  }
-
   function angleBits(prec) {
     const values = 2 * 45 * Math.pow(10, prec) + 1;
     return Math.ceil(Math.log2(values));
@@ -111,7 +105,6 @@
 
   function convert(params) {
     const prec = Number($("c-prec").value) || 1;
-    const states = legalStates(prec);
     const aBits = angleBits(prec);
     const sBits = 3 + 2 + 1 + aBits;
     const fp32 = params * 4;
@@ -123,11 +116,9 @@
     $("c-ratio").textContent = share.toFixed(2) + "%";
     $("c-collected").textContent = formatBytes(angleOnly);
     const rows = [
-      ["Decimal index", params.toLocaleString() + " coefficients × 32 bits", formatBytes(fp32)],
-      ["Order of operations", "3 shells, 63 reflex checks, emotion, tools, math, physics, photosynthesis, senses. They set the angle. They are not stored.", "—"],
-      ["Shell 64 index", "tool 3 bits + kind 2 bits + field 1 bit + angle " + aBits + " bits = " + sBits + " bits per point", formatBytes(shell)],
-      ["Angle alone", "tool and kind used only as the drawer the point is filed in. " + aBits + " bits, " + ((aBits / 32) * 100).toFixed(2) + "% of the decimal index.", formatBytes(angleOnly)],
-      ["A point that matches", states.toLocaleString() + " legal states at this precision. A match raises n and does not add a row, so a real index is this size or smaller.", "no new row"],
+      ["Decimal index", "32", formatBytes(fp32)],
+      ["Shell 64 index", String(sBits), formatBytes(shell)],
+      ["Angles", String(aBits), formatBytes(angleOnly)],
     ];
     $("c-rows").replaceChildren();
     rows.forEach((row) => {
@@ -139,12 +130,6 @@
       });
       $("c-rows").appendChild(tr);
     });
-    $("c-note").textContent =
-      "Same " + params.toLocaleString() + " points. A decimal index keeps 32 bits each, " + formatBytes(fp32) +
-      ". LEATR runs the order of operations as the point comes in and stores the state it produces, " + sBits +
-      " bits, " + formatBytes(shell) + ", which is " + share.toFixed(2) +
-      "% of the decimal index. That is half, not a third: the third is the angle by itself (" + formatBytes(angleOnly) +
-      "), and the grammar keeps tool, kind, and field on the state. A later match raises n instead of adding a row. The text line used while authoring a record is not this index.";
     return shell;
   }
 

@@ -85,7 +85,7 @@
       <p class="note">Effective bits / parameter <span id="s-eff"></span> · metadata share <span id="s-meta"></span>. Set group size to 0 to drop scales and zero points.</p>
       <p class="formula" id="w-formula"></p>
       <h2 style="margin-top: 22px">Shell 64 index</h2>
-      <p class="lede">LEATR refines each point as it is collected. The three buoyancy shells, the 63 reflex checks, emotion, the seven tools, math, physics, photosynthesis, and the senses run in that order, and none of them is written down. They set one angle. The index keeps the state that comes out: tool, kind, field, and that angle. At one decimal place that is 16 bits, against 32 bits for a decimal coefficient, so the same points take half the decimal index. A third is the angle alone, which drops the tool and the kind off the record.</p>
+      <p class="lede">Same points as the decimal index. Tool, kind, field, and angle are stored together, at half the size. The angles are the smaller figure.</p>
       <div class="grid">
         <label><span>Working precision (decimal places)</span>
           <select id="c-prec">
@@ -104,10 +104,9 @@
         <div class="stat"><span>Angle alone</span><b id="c-collected"></b></div>
       </div>
       <table>
-        <thead><tr><th>Store</th><th>What is kept</th><th>Size</th></tr></thead>
+        <thead><tr><th>Store</th><th>Bits</th><th>Size</th></tr></thead>
         <tbody id="c-rows"></tbody>
       </table>
-      <p class="note" id="c-note"></p>
     </section>
 
     <section id="reflex" class="panel" hidden>
