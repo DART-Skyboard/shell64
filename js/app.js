@@ -104,23 +104,30 @@
     return 7 * 2 * kinds;
   }
 
+  function angleBits(prec) {
+    const values = 2 * 45 * Math.pow(10, prec) + 1;
+    return Math.ceil(Math.log2(values));
+  }
+
   function convert(params) {
     const prec = Number($("c-prec").value) || 1;
     const states = legalStates(prec);
-    const record = 107 + Math.max(0, prec - 1);
-    const collected = params * record;
-    const condensed = states * record;
+    const aBits = angleBits(prec);
+    const sBits = 3 + 2 + 1 + aBits;
     const fp32 = params * 4;
+    const shell = params * sBits / 8;
+    const angleOnly = params * aBits / 8;
+    const share = fp32 > 0 ? (shell / fp32) * 100 : 0;
     $("c-fp32").textContent = formatBytes(fp32);
-    $("c-collected").textContent = formatBytes(collected);
-    $("c-shell").textContent = formatBytes(condensed);
-    const ratio = condensed > 0 ? fp32 / condensed : 0;
-    $("c-ratio").textContent = ratio >= 1000 ? Math.round(ratio).toLocaleString() + "×" : ratio.toFixed(2) + "×";
+    $("c-shell").textContent = formatBytes(shell);
+    $("c-ratio").textContent = share.toFixed(2) + "%";
+    $("c-collected").textContent = formatBytes(angleOnly);
     const rows = [
-      ["Decimal index", params.toLocaleString() + " coefficients × 4 bytes. A traditional weight file.", formatBytes(fp32)],
-      ["Shell 64, as collected", params.toLocaleString() + " data points × " + record + " bytes. Tool, kind, and angle. No decimal is stored.", formatBytes(collected)],
-      ["63 checks, math, physics", "These refine the angle already on the point. They do not add another index.", "—"],
-      ["Shell 64, after refinement", states.toLocaleString() + " legal states × " + record + " bytes. A matching context raises n. This is the floor at this precision.", formatBytes(condensed)],
+      ["Decimal index", params.toLocaleString() + " coefficients × 32 bits", formatBytes(fp32)],
+      ["Order of operations", "3 shells, 63 reflex checks, emotion, tools, math, physics, photosynthesis, senses. They set the angle. They are not stored.", "—"],
+      ["Shell 64 index", "tool 3 bits + kind 2 bits + field 1 bit + angle " + aBits + " bits = " + sBits + " bits per point", formatBytes(shell)],
+      ["Angle alone", "tool and kind used only as the drawer the point is filed in. " + aBits + " bits, " + ((aBits / 32) * 100).toFixed(2) + "% of the decimal index.", formatBytes(angleOnly)],
+      ["A point that matches", states.toLocaleString() + " legal states at this precision. A match raises n and does not add a row, so a real index is this size or smaller.", "no new row"],
     ];
     $("c-rows").replaceChildren();
     rows.forEach((row) => {
@@ -133,12 +140,12 @@
       $("c-rows").appendChild(tr);
     });
     $("c-note").textContent =
-      params.toLocaleString() + " collected data points are not written as decimals. As collected, the Shell 64 index is " +
-      formatBytes(collected) + " — one state record each, larger than the " + formatBytes(fp32) +
-      " decimal index, because the syntax is on the point. Refinement merges points that resolve to the same state: the angle is the mean of their context, and a repeat only raises n. At " +
-      prec + " decimal place" + (prec > 1 ? "s" : "") + " that index cannot be smaller than " + formatBytes(condensed) +
-      " (" + states.toLocaleString() + " legal states). It reaches that floor only when every point has collapsed onto those states and the original text is not kept on the row. A context that does not merge stays its own row, so a real index sits between the collected size and that floor. The floor is not the scraped data read back out.";
-    return condensed;
+      "Same " + params.toLocaleString() + " points. A decimal index keeps 32 bits each, " + formatBytes(fp32) +
+      ". LEATR runs the order of operations as the point comes in and stores the state it produces, " + sBits +
+      " bits, " + formatBytes(shell) + ", which is " + share.toFixed(2) +
+      "% of the decimal index. That is half, not a third: the third is the angle by itself (" + formatBytes(angleOnly) +
+      "), and the grammar keeps tool, kind, and field on the state. A later match raises n instead of adding a row. The text line used while authoring a record is not this index.";
+    return shell;
   }
 
   document.querySelectorAll("[data-preset]").forEach((button) => {
