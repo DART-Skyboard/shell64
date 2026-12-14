@@ -85,7 +85,7 @@
       <p class="note">Effective bits / parameter <span id="s-eff"></span> · metadata share <span id="s-meta"></span>. Set group size to 0 to drop scales and zero points.</p>
       <p class="formula" id="w-formula"></p>
       <h2 style="margin-top: 22px">Shell 64 index</h2>
-      <p class="lede">Same points as the decimal index. Tool, kind, field, and angle are stored together, at half the size. The angles are the smaller figure.</p>
+      <p class="lede">Same points as the decimal index, at half the size. The angle is stored in that index, not in a second file.</p>
       <div class="grid">
         <label><span>Working precision (decimal places)</span>
           <select id="c-prec">
@@ -101,10 +101,10 @@
         <div class="stat"><span>Decimal index, FP32</span><b id="c-fp32"></b></div>
         <div class="stat"><span>Shell 64 index</span><b id="c-shell"></b></div>
         <div class="stat"><span>Share of the decimal index</span><b id="c-ratio"></b></div>
-        <div class="stat"><span>Angle alone</span><b id="c-collected"></b></div>
+        <div class="stat"><span>Angles inside the index</span><b id="c-collected"></b></div>
       </div>
       <table>
-        <thead><tr><th>Store</th><th>Bits</th><th>Size</th></tr></thead>
+        <thead><tr><th>Store</th><th>Bits</th><th>Size</th><th>Angles included</th></tr></thead>
         <tbody id="c-rows"></tbody>
       </table>
     </section>

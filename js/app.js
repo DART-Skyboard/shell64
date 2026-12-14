@@ -116,9 +116,8 @@
     $("c-ratio").textContent = share.toFixed(2) + "%";
     $("c-collected").textContent = formatBytes(angleOnly);
     const rows = [
-      ["Decimal index", "32", formatBytes(fp32)],
-      ["Shell 64 index", String(sBits), formatBytes(shell)],
-      ["Angles", String(aBits), formatBytes(angleOnly)],
+      ["Decimal index", "32", formatBytes(fp32), "—"],
+      ["Shell 64 index", String(sBits), formatBytes(shell), aBits + " bits, " + formatBytes(angleOnly)],
     ];
     $("c-rows").replaceChildren();
     rows.forEach((row) => {
