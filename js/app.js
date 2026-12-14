@@ -108,24 +108,19 @@
     const prec = Number($("c-prec").value) || 1;
     const states = legalStates(prec);
     const record = 107 + Math.max(0, prec - 1);
-    const shellBytes = states * record;
+    const collected = params * record;
+    const condensed = states * record;
     const fp32 = params * 4;
-    const fp16 = params * 2;
-    const int8 = params * 1;
-    const checkpoints = params * 63 * 4;
-    const mathPhysics = fp32 * 2;
     $("c-fp32").textContent = formatBytes(fp32);
-    $("c-int8").textContent = formatBytes(int8);
-    $("c-shell").textContent = formatBytes(shellBytes);
-    const ratio = shellBytes > 0 ? fp32 / shellBytes : 0;
+    $("c-collected").textContent = formatBytes(collected);
+    $("c-shell").textContent = formatBytes(condensed);
+    const ratio = condensed > 0 ? fp32 / condensed : 0;
     $("c-ratio").textContent = ratio >= 1000 ? Math.round(ratio).toLocaleString() + "×" : ratio.toFixed(2) + "×";
     const rows = [
-      ["FP32 decimals", params.toLocaleString() + " coefficients × 4 bytes", formatBytes(fp32)],
-      ["FP16 decimals", params.toLocaleString() + " coefficients × 2 bytes", formatBytes(fp16)],
-      ["INT8 decimals", params.toLocaleString() + " coefficients × 1 byte", formatBytes(int8)],
-      ["63 checks stored as floats", "one 4-byte value for every shell check, per parameter", formatBytes(checkpoints)],
-      ["Math matrix + physics matrix", "two FP32 files. Physics is a second copy, not a refinement.", formatBytes(mathPhysics)],
-      ["Shell 64, full vocabulary", states.toLocaleString() + " legal states × " + record + " bytes. Repeats only raise n.", formatBytes(shellBytes)],
+      ["Decimal index", params.toLocaleString() + " coefficients × 4 bytes. A traditional weight file.", formatBytes(fp32)],
+      ["Shell 64, as collected", params.toLocaleString() + " data points × " + record + " bytes. Tool, kind, and angle. No decimal is stored.", formatBytes(collected)],
+      ["63 checks, math, physics", "These refine the angle already on the point. They do not add another index.", "—"],
+      ["Shell 64, after refinement", states.toLocaleString() + " legal states × " + record + " bytes. A matching context raises n. This is the floor at this precision.", formatBytes(condensed)],
     ];
     $("c-rows").replaceChildren();
     rows.forEach((row) => {
@@ -137,15 +132,13 @@
       });
       $("c-rows").appendChild(tr);
     });
-    const fp32TB = fp32 / 1e12;
-    const fp32TiB = fp32 / Math.pow(1024, 4);
     $("c-note").textContent =
-      params.toLocaleString() + " parameters of nothing but decimals is " + fp32TB.toFixed(2) + " TB (" + fp32TiB.toFixed(2) +
-      " TiB) at FP32, and " + (int8 / 1e12).toFixed(2) + " TB at 1 byte each. Shell 64 does not keep those decimals. " +
-      "At " + prec + " decimal place" + (prec > 1 ? "s" : "") + " there are " + states.toLocaleString() +
-      " legal states inside ±45°. Writing every one of them, in the measured record size from the radian training file, is " +
-      formatBytes(shellBytes) + ". The same sighting again does not add a row. Math and physics share that angle, so a physics pass does not double the file.";
-    return shellBytes;
+      params.toLocaleString() + " collected data points are not written as decimals. As collected, the Shell 64 index is " +
+      formatBytes(collected) + " — one state record each, larger than the " + formatBytes(fp32) +
+      " decimal index, because the syntax is on the point. Refinement merges points that resolve to the same state: the angle is the mean of their context, and a repeat only raises n. At " +
+      prec + " decimal place" + (prec > 1 ? "s" : "") + " that index cannot be smaller than " + formatBytes(condensed) +
+      " (" + states.toLocaleString() + " legal states). It reaches that floor only when every point has collapsed onto those states and the original text is not kept on the row. A context that does not merge stays its own row, so a real index sits between the collected size and that floor. The floor is not the scraped data read back out.";
+    return condensed;
   }
 
   document.querySelectorAll("[data-preset]").forEach((button) => {

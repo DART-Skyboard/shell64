@@ -84,8 +84,8 @@
       </table>
       <p class="note">Effective bits / parameter <span id="s-eff"></span> · metadata share <span id="s-meta"></span>. Set group size to 0 to drop scales and zero points.</p>
       <p class="formula" id="w-formula"></p>
-      <h2 style="margin-top: 22px">Weight file to Shell 64</h2>
-      <p class="lede">A decimal weight file stores every coefficient. Shell 64 stores one reflex state per distinct data point, and a repeat only raises the count. The 63 shell checks, then math, then physics, all refine that same angle. They do not add another matrix.</p>
+      <h2 style="margin-top: 22px">Shell 64 index</h2>
+      <p class="lede">This is its own index of collected data points, not a layer on a decimal weight file. An image, a paragraph, or a database row is written as a state — tool, kind, and an angle inside ±45° — and no decimal is stored. As the points come in, the index holds one record each, so it is larger than a file of plain coefficients. Refinement then merges points that resolve to the same state. A repeat only raises the count. The 63 checks, math, and physics correct that one angle. They do not open a second index.</p>
       <div class="grid">
         <label><span>Working precision (decimal places)</span>
           <select id="c-prec">
@@ -98,10 +98,10 @@
         </label>
       </div>
       <div class="stats">
-        <div class="stat"><span>FP32 weight file</span><b id="c-fp32"></b></div>
-        <div class="stat"><span>INT8 weight file</span><b id="c-int8"></b></div>
-        <div class="stat"><span>Shell 64 table</span><b id="c-shell"></b></div>
-        <div class="stat"><span>Smaller by</span><b id="c-ratio"></b></div>
+        <div class="stat"><span>Decimal index, FP32</span><b id="c-fp32"></b></div>
+        <div class="stat"><span>Shell 64, as collected</span><b id="c-collected"></b></div>
+        <div class="stat"><span>Shell 64, after refinement</span><b id="c-shell"></b></div>
+        <div class="stat"><span>Floor versus decimal</span><b id="c-ratio"></b></div>
       </div>
       <table>
         <thead><tr><th>Store</th><th>What is kept</th><th>Size</th></tr></thead>
