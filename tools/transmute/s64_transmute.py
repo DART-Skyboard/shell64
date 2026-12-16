@@ -112,7 +112,7 @@ def make_rule(kind, mag_min, mag_max):
     span = top - base + 1
     prec = next(p for p in range(1, 10) if span <= 45 * 10 ** p)
     if prec > MAXPREC_LEGAL:
-        raise PrecisionLimit(f"{kind}: {span} distinct magnitude codes need {prec} decimals; the grammar allows {MAXPREC_LEGAL} "
+        raise PrecisionLimit(f"{kind}: {span} magnitude codes in span (table-free rule) need {prec} decimals; the grammar allows {MAXPREC_LEGAL} "
                              f"({45 * 10 ** MAXPREC_LEGAL} angle steps per sign)")
     step = (45 * 10 ** prec) // span
     ab = angle_bits(prec)
