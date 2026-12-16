@@ -1,0 +1,453 @@
+{
+ "tensors": {
+  "layers.0.attention.k_norm.weight": {
+   "kind": "f32",
+   "states": 128,
+   "distinct_states": 128,
+   "src_bytes": 512,
+   "entropy_bits_per_value": 7.0,
+   "condensed_bytes": 1668.0,
+   "ratio_vs_source": 3.2578125,
+   "ans_sample_states": 128,
+   "ans_overhead": 5.607142857142857
+  },
+  "layers.0.attention.q_norm.weight": {
+   "kind": "f32",
+   "states": 128,
+   "distinct_states": 128,
+   "src_bytes": 512,
+   "entropy_bits_per_value": 7.0,
+   "condensed_bytes": 1668.0,
+   "ratio_vs_source": 3.2578125,
+   "ans_sample_states": 128,
+   "ans_overhead": 5.607142857142857
+  },
+  "layers.0.attention_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8189,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.999267578125,
+   "condensed_bytes": 112607.625,
+   "ratio_vs_source": 3.436511993408203,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4611325007042915
+  },
+  "layers.0.ffn_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8186,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.99853515625,
+   "condensed_bytes": 112567.25,
+   "ratio_vs_source": 3.4352798461914062,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4601254648585704
+  },
+  "layers.0.post_attention_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.0.post_ffn_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.0.attention.wo.weight": {
+   "kind": "bf16",
+   "states": 67108864,
+   "distinct_states": 5333,
+   "src_bytes": 134217728,
+   "entropy_bits_per_value": 10.49052825178873,
+   "condensed_bytes": 88347092.49999999,
+   "ratio_vs_source": 0.6582371331751345,
+   "ans_sample_states": 67108864,
+   "ans_overhead": 1.0035397215187385
+  },
+  "layers.0.attention.wqkv.weight": {
+   "kind": "bf16",
+   "states": 83886080,
+   "distinct_states": 5484,
+   "src_bytes": 167772160,
+   "entropy_bits_per_value": 10.48560871512448,
+   "condensed_bytes": 110307629.99999999,
+   "ratio_vs_source": 0.6574847102165221,
+   "ans_sample_states": 83886080,
+   "ans_overhead": 1.0029323219764308
+  },
+  "layers.0.feed_forward.down.weight": {
+   "kind": "bf16",
+   "states": 268435456,
+   "distinct_states": 6013,
+   "src_bytes": 536870912,
+   "entropy_bits_per_value": 10.493794611709387,
+   "condensed_bytes": 352595072.5,
+   "ratio_vs_source": 0.6567595014348626,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.0012571813025892
+  },
+  "layers.0.feed_forward.up.weight": {
+   "kind": "bf16",
+   "states": 268435456,
+   "distinct_states": 6056,
+   "src_bytes": 536870912,
+   "entropy_bits_per_value": 10.49994276981437,
+   "condensed_bytes": 352801572.0,
+   "ratio_vs_source": 0.6571441367268562,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.0012562239134084
+  },
+  "layers.0.post_attention_residual.scale": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8191,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.999755859375,
+   "condensed_bytes": 112631.875,
+   "ratio_vs_source": 3.4372520446777344,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.461603470618063
+  },
+  "layers.0.post_ffn_residual.scale": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.1.attention.k_norm.weight": {
+   "kind": "f32",
+   "states": 128,
+   "distinct_states": 128,
+   "src_bytes": 512,
+   "entropy_bits_per_value": 7.0,
+   "condensed_bytes": 1668.0,
+   "ratio_vs_source": 3.2578125,
+   "ans_sample_states": 128,
+   "ans_overhead": 5.607142857142857
+  },
+  "layers.1.attention.q_norm.weight": {
+   "kind": "f32",
+   "states": 128,
+   "distinct_states": 128,
+   "src_bytes": 512,
+   "entropy_bits_per_value": 7.0,
+   "condensed_bytes": 1668.0,
+   "ratio_vs_source": 3.2578125,
+   "ans_sample_states": 128,
+   "ans_overhead": 5.607142857142857
+  },
+  "layers.1.attention_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.1.feed_forward.expert_output_norm.scale": {
+   "kind": "f32",
+   "states": 2097152,
+   "distinct_states": 2047670,
+   "src_bytes": 8388608,
+   "entropy_bits_per_value": 20.95238205714565,
+   "condensed_bytes": 30320638.75,
+   "ratio_vs_source": 3.614501804113388,
+   "ans_sample_states": 2097152,
+   "ans_overhead": 2.4912548485564794
+  },
+  "layers.1.feed_forward.shared_expert_output_norm.scale": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8190,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.99951171875,
+   "condensed_bytes": 112619.75,
+   "ratio_vs_source": 3.4368820190429688,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.461367990083762
+  },
+  "layers.1.ffn_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8191,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.999755859375,
+   "condensed_bytes": 112631.875,
+   "ratio_vs_source": 3.4372520446777344,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.461603470618063
+  },
+  "layers.1.post_attention_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8190,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 12.99951171875,
+   "condensed_bytes": 112619.75,
+   "ratio_vs_source": 3.4368820190429688,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.461367990083762
+  },
+  "layers.1.post_ffn_norm.weight": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.1.attention.wo.weight": {
+   "kind": "bf16",
+   "states": 67108864,
+   "distinct_states": 5501,
+   "src_bytes": 134217728,
+   "entropy_bits_per_value": 10.540374570787163,
+   "condensed_bytes": 88766212.5,
+   "ratio_vs_source": 0.6613598205149174,
+   "ans_sample_states": 67108864,
+   "ans_overhead": 1.003521701267863
+  },
+  "layers.1.attention.wqkv.weight": {
+   "kind": "bf16",
+   "states": 83886080,
+   "distinct_states": 5645,
+   "src_bytes": 167772160,
+   "entropy_bits_per_value": 10.532115448777791,
+   "condensed_bytes": 110796168.5,
+   "ratio_vs_source": 0.6603966265916824,
+   "ans_sample_states": 83886080,
+   "ans_overhead": 1.0029178665343268
+  },
+  "layers.1.feed_forward.down_proj": {
+   "kind": "mxfp4_e2m1",
+   "states": 8589934592,
+   "distinct_states": 15,
+   "src_bytes": 4294967296,
+   "entropy_bits_per_value": 2.1154817468798295,
+   "condensed_bytes": 2271483593.202195,
+   "ratio_vs_source": 0.5288709870544717,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.000001000963033
+  },
+  "layers.1.feed_forward.shared_down_proj": {
+   "kind": "bf16",
+   "states": 67108864,
+   "distinct_states": 6633,
+   "src_bytes": 134217728,
+   "entropy_bits_per_value": 11.22799403157181,
+   "condensed_bytes": 94540802.5,
+   "ratio_vs_source": 0.7043838687241077,
+   "ans_sample_states": 67108864,
+   "ans_overhead": 1.0032960668660416
+  },
+  "layers.1.feed_forward.shared_up_proj": {
+   "kind": "bf16",
+   "states": 67108864,
+   "distinct_states": 6628,
+   "src_bytes": 134217728,
+   "entropy_bits_per_value": 11.215906108136407,
+   "condensed_bytes": 94439390.00000001,
+   "ratio_vs_source": 0.7036282867193223,
+   "ans_sample_states": 67108864,
+   "ans_overhead": 1.0032998408156675
+  },
+  "layers.1.feed_forward.up_proj": {
+   "kind": "mxfp4_e2m1",
+   "states": 8589934592,
+   "distinct_states": 15,
+   "src_bytes": 4294967296,
+   "entropy_bits_per_value": 3.6568346343755334,
+   "condensed_bytes": 3926498725.15017,
+   "ratio_vs_source": 0.9142092254828126,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.0000005971658288
+  },
+  "layers.1.feed_forward.gate_kernel": {
+   "kind": "bf16",
+   "states": 2097152,
+   "distinct_states": 4092,
+   "src_bytes": 4194304,
+   "entropy_bits_per_value": 10.60529227965641,
+   "condensed_bytes": 3075746.0,
+   "ratio_vs_source": 0.7333149909973145,
+   "ans_sample_states": 2097152,
+   "ans_overhead": 1.096770954667435
+  },
+  "layers.1.feed_forward.router_bias": {
+   "kind": "f32",
+   "states": 256,
+   "distinct_states": 256,
+   "src_bytes": 1024,
+   "entropy_bits_per_value": 8.0,
+   "condensed_bytes": 3364.0,
+   "ratio_vs_source": 3.28515625,
+   "ans_sample_states": 256,
+   "ans_overhead": 5.015625
+  },
+  "layers.1.feed_forward.down_proj_scale": {
+   "kind": "e8m0",
+   "states": 268435456,
+   "distinct_states": 13,
+   "src_bytes": 268435456,
+   "entropy_bits_per_value": 1.384235433017701,
+   "condensed_bytes": 46449066.0,
+   "ratio_vs_source": 0.17303625494241714,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.0000377695435638
+  },
+  "layers.1.feed_forward.up_proj_scale": {
+   "kind": "e8m0",
+   "states": 268435456,
+   "distinct_states": 25,
+   "src_bytes": 268435456,
+   "entropy_bits_per_value": 3.919145287632313,
+   "condensed_bytes": 131506561.99999999,
+   "ratio_vs_source": 0.48990011960268015,
+   "ans_sample_states": 268435456,
+   "ans_overhead": 1.0000130637771791
+  },
+  "layers.1.post_attention_residual.scale": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  },
+  "layers.1.post_ffn_residual.scale": {
+   "kind": "f32",
+   "states": 8192,
+   "distinct_states": 8192,
+   "src_bytes": 32768,
+   "entropy_bits_per_value": 13.0,
+   "condensed_bytes": 112644.0,
+   "ratio_vs_source": 3.4376220703125,
+   "ans_sample_states": 8192,
+   "ans_overhead": 3.4618389423076925
+  }
+ },
+ "lossy": {
+  "layers.1.feed_forward.up_proj.context": {
+   "H0": 3.655665590094082,
+   "H_given_block_scale": 3.64408846323349,
+   "H_given_previous": 3.651265618829621
+  },
+  "fp4_keep7": {
+   "levels": [
+    0.0,
+    1.5,
+    3.0,
+    4.0
+   ],
+   "bits_per_value": 2.3128216301555664,
+   "expert_cosine": [
+    0.9867917088892739,
+    0.9928482672456013,
+    0.9873791095440044,
+    0.988827965351297
+   ],
+   "rel_frobenius": 0.2459632220384112,
+   "mean_abs_rel": 0.22240584310199984,
+   "max_abs_rel": 0.3333333333333333
+  },
+  "fp4_keep5": {
+   "levels": [
+    0.0,
+    1.5,
+    4.0
+   ],
+   "bits_per_value": 2.136591938185312,
+   "expert_cosine": [
+    0.9816311178266032,
+    0.9902504423336074,
+    0.9823280391820297,
+    0.9849874847395018
+   ],
+   "rel_frobenius": 0.30368395733427933,
+   "mean_abs_rel": 0.2943227256606468,
+   "max_abs_rel": 0.3333333333333333
+  },
+  "fp4_keep3": {
+   "levels": [
+    0.0,
+    2.0
+   ],
+   "bits_per_value": 1.4613541181669785,
+   "expert_cosine": [
+    0.9389911653778977,
+    0.9601904870703866,
+    0.9440985675285406,
+    0.9454766285062006
+   ],
+   "rel_frobenius": 0.4796304587931525,
+   "mean_abs_rel": 0.4506246362669331,
+   "max_abs_rel": 0.6666666666666666
+  },
+  "bf16_mxfp4": {
+   "bits_per_value": 3.9616997759592634,
+   "ratio_vs_bf16": 0.24760623599745396,
+   "dense_ffn_cosine": 0.9986099633046122,
+   "rel_frobenius": 0.11687758939846368,
+   "mean_abs_rel": 0.10760405095099507,
+   "max_abs_rel": 0.16237113402061856
+  },
+  "bf16_mxfp4_keep5": {
+   "bits_per_value": 2.3194520264666245,
+   "ratio_vs_bf16": 0.14496575165416403,
+   "dense_ffn_cosine": 0.9876449424099286,
+   "rel_frobenius": 0.3082580239624956,
+   "mean_abs_rel": 0.2974515240212956,
+   "max_abs_rel": 0.41818181818181815
+  },
+  "bf16_mxfp4_keep3": {
+   "bits_per_value": 1.4873895992570016,
+   "ratio_vs_bf16": 0.0929618499535626,
+   "dense_ffn_cosine": 0.9696006249292545,
+   "rel_frobenius": 0.47857401508447506,
+   "mean_abs_rel": 0.47650486069423603,
+   "max_abs_rel": 0.5636363636363636
+  },
+  "f32_to_bf16:tok_embeddings.weight": {
+   "bits_per_value": 10.49576351647587,
+   "ratio_vs_f32": 0.32799260988987095,
+   "rel_frobenius": 0.0016617794728122032,
+   "mean_abs_rel": 0.0014092695505970392,
+   "max_abs_rel": 0.0020269675153822488
+  },
+  "f32_to_bf16:layers.0.attention_norm.weight": {
+   "bits_per_value": 8.945700575749619,
+   "ratio_vs_f32": 0.2795531429921756,
+   "rel_frobenius": 0.0016912807371609185,
+   "mean_abs_rel": 0.0014259411544868567,
+   "max_abs_rel": 0.0028068139194191042
+  }
+ },
+ "forward": {}
+}
