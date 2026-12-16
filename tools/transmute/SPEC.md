@@ -352,6 +352,14 @@ uploaded. `test_condensed.py` checks:
 
 **Measured.** The shard 2 canary (layer 0) went 1.38 GB → 0.907 GB (0.659), 13.8 s convert + verify on 7 CPUs. It was re-downloaded from the bucket
 (SHA-256 matched) and verified again, independently, against the upstream OpenUncensored/Ergo-Uncensored shard: all 12 tensors bit-exact.
+Full run, first shards (Dec 16 2026, every tensor verified before upload):
+
+* shard 1 (embeddings, which are F32 and so direct-coded, plus output): 12.89 GB → 11.68 GB (0.906)
+* shard 3 (layer 1 experts): 9.71 GB → 6.78 GB (0.698)
+* shards 4–6: 9.71 GB → 7.96–8.00 GB (0.82)
+
+Each MoE shard takes about 130 s convert + verify and about 35 s to upload. Layer 1 is more compressible than later layers, so the whole
+model projects to about 0.8 × 626 GB ≈ 500–520 GB, not the 436 GB of §10.
 
 **Bucket job** (`run_bucket.py --profile condensed`). For each shard it runs: download → convert + verify → budget check → upload → confirm. The budget
 check requires the bucket total + this file ≤ 1 TB − 10 GB. Confirm means the remote size and Xet hash are read back. The manifest is then marked

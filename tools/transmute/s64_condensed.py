@@ -64,14 +64,26 @@ def _pack_all(states, bits):
     st = np.concatenate([states, np.zeros(padn, np.uint64)]) if padn else states
     return T.pack(st, bits)[: T.packed_len(n, bits)].tobytes()
 
+def _imap(ex, fn, tasks, window=32):
+    """Ordered map with at most 'window' tasks in flight (bounds buffered results)."""
+    from collections import deque
+    q = deque(); it = iter(tasks)
+    for t in it:
+        q.append(ex.submit(fn, t))
+        if len(q) >= window: yield q.popleft().result()
+    while q: yield q.popleft().result()
+
 # ---------------- workers ----------------
 def _hist(args):
     path, off, nbytes, kind = args
-    raw = np.asarray(np.memmap(path, np.uint8, "r", offset=off, shape=(nbytes,)))
+    mm = np.memmap(path, np.uint8, "r", offset=off, shape=(nbytes,)); sub = 1 << 24      # bounded memory per worker
     if kind == "mxfp4_e2m1":
-        b = np.bincount(raw, minlength=256).astype(np.int64); i = np.arange(256)
-        h = np.zeros(16, np.int64); np.add.at(h, i & 15, b); np.add.at(h, i >> 4, b); return h
-    return np.bincount(symbols(kind, raw), minlength=NSYM[kind]).astype(np.int64)
+        b = np.zeros(256, np.int64)
+        for o in range(0, nbytes, sub): b += np.bincount(np.asarray(mm[o:o + sub]), minlength=256)
+        i = np.arange(256); h = np.zeros(16, np.int64); np.add.at(h, i & 15, b); np.add.at(h, i >> 4, b); return h
+    h = np.zeros(NSYM[kind], np.int64)
+    for o in range(0, nbytes, sub): h += np.bincount(symbols(kind, np.asarray(mm[o:o + sub])), minlength=NSYM[kind])
+    return h
 
 def _enc(args):
     path, off, nbytes, kind, lut, counts = args
@@ -193,7 +205,7 @@ def convert(src, dst, workers=7, log=print):
                     step = int(ANS_CHUNK * bpv)
                     tasks = [(src, off + o, min(step, nb - o), kind, lut, counts) for o in range(0, nb, step)]
                     spos = _align(f); chunks = []; o = 0
-                    for words in ex.map(_enc, tasks):
+                    for words in _imap(ex, _enc, tasks):
                         st_n = int(tasks[len(chunks)][2] / bpv)
                         chunks.append({"states": st_n, "offset": f.tell(), "words": int(words.size)}); f.write(words.astype("<u4").tobytes())
                     e.update({"coding": "ans", "rule": rule, "dict": {"entries": int(K), "offset": pos, "nbytes": len(dbytes),
