@@ -8,6 +8,8 @@ state, `<tool>[f]<kind><angle>`, packed as `tool(3)|field(1)|kind(2)|angle`. No 
 - `s64_condense.py`: condensed profile (dictionary of distinct states + ANS occurrence stream per tool/shell/FRP group; merge and shared-pattern lossy variants)
 - `test_condense.py`: condensed-profile tests
 - `condense_experiment.py`, `group_pool.py`, `vq_experiment.py`: local measurements on real shards; results in `*_report*.json` (SPEC section 10)
-- `run_bucket.py`: resumable Hugging Face bucket job (download → convert → verify → upload → confirm → optional delete), manifest + log
+- `s64_condensed.py`: exact condensed file (.s64c) converter + reference decoder (SPEC section 12)
+- `test_condensed.py`: .s64c round-trip, state-identity and corruption tests
+- `run_bucket.py`: resumable Hugging Face bucket job, --profile condensed|index (download → convert → verify → upload → confirm → optional delete), manifest + log
 
 Requires Python 3.10+, numpy, huggingface_hub, hf_xet (constriction for the condensed profile). Uses `HF_TOKEN` from the environment.

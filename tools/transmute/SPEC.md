@@ -198,7 +198,10 @@ python3 test_transmute.py                                                       
 python3 test_condense.py                                                                # condensed-profile tests
 python3 condense_experiment.py; python3 group_pool.py; python3 vq_experiment.py         # condensing measurements (local shards in /var/tmp/s64work)
 python3 run_bucket.py --shards 00002                                                    # one-shard upload test, no deletion
-python3 run_bucket.py --storage-ok --delete-originals                                  # resumable whole-bucket job (see README)
+python3 s64_condensed.py model-00002-of-00065.safetensors model-00002-of-00065.s64c   # exact condensed file + verify (section 12)
+python3 test_condensed.py                                                               # condensed-file tests
+python3 run_bucket.py --profile condensed --storage-ok --delete-originals               # resumable whole-bucket job, exact condensed (section 12)
+python3 run_bucket.py --profile index --storage-ok --delete-originals                   # same job, one state per weight (.s64)
 ```
 
 ## 10. Condensed profile (s64_condense.py)
@@ -306,3 +309,52 @@ other layers may differ by a few percent. Scales stay exact in every profile.
 * radicaldeepscale.com/leatr-cbs.html: the 25 orders; each tool wraps in its own (xa²√xa)±1; layers are isolated by double tagging.
 * radicaldeepscale.com/ariel-npu.html (RD-ARIEL-NPU-001): the cryptology shells and the FRP stage order (§5, §6).
 * leatr-ash `Training/radian/SPEC.md` and `scripts/ash/ash-radian.js`: the state grammar and the Shell 64 bridge (§1, §4).
+
+## 12. Exact condensed file (.s64c, s64_condensed.py): the production path
+
+This is §10's exact profile written as a real file, with a reference decoder. Every weight is still one state from §1 and §4; the F32 kind/field bands and
+tool borrowing apply unchanged. Nothing is rounded, and no float values, value tables or original bytes are stored.
+
+```
+offset 0   8 bytes   magic: ASCII "S64RVC" then bytes 0x00 0x01
+offset 8   8 bytes   uint64 LE: header length H
+offset 16  H bytes   UTF-8 JSON header, space-padded to body_offset (4 MiB)
+body                 per tensor, 64-byte aligned, at the absolute offsets in the header
+```
+
+**Layout.** Tensors are ordered by group: tool (m p e h s k r), then shell (GEO MAR AERO), then FRP stage (Foundation Reflex Performance), then
+stream order. `header.groups` lists the groups in that order. Each tensor entry carries its `rule` (exactly the .s64 rule), `tool`, `shell`,
+`frp`, `group`, `kind_counts`, `verified_exact` and one of two codings:
+
+* `ans` (MXFP4, E8M0, BF16):
+  * `dict`: each distinct state once, ascending, packed as in §2.
+  * one uint64 count per entry.
+  * `chunks`: the dictionary ids of all the tensor's weights, in tensor order, as independent rANS streams of 16,777,216 states each
+    (constriction `stream.stack.AnsCoder`, 32-bit words, `encode_reverse`; model `stream.model.Categorical(counts/sum, perfect=False)`).
+  * A dictionary of one entry has empty streams.
+* `direct` (all F32 tensors in practice): the plain packed .s64 state stream, in chunks. This is chosen when a dictionary would not pay
+  for itself (estimated ids + dictionary ≥ direct size) or would exceed 65,536 entries. F32 norms, blends and embeddings have almost every value distinct.
+
+**Reference decoder** (`read_header`, `dictionary`, `iter_states`, `verify`): ids → dictionary state → the §4 decode (angle → magnitude code with
+the rule, sign from the kind) → the source dtype's bits. `iter_states` yields exactly the states the .s64 index would hold.
+
+**Verification before upload.** After writing, the converter re-reads the file from disk. It decodes each dictionary with the reference decoder,
+requires that no entry is illegal and that every entry gives a distinct value, then ANS-decodes every chunk. Each decoder must end empty, and
+every weight is compared with the source bits; direct chunks are unpacked and decoded. A tensor that fails stops the shard, and nothing is
+uploaded. `test_condensed.py` checks:
+
+* a bit-exact round trip;
+* that the .s64c states equal the .s64 index states;
+* the ascending, grammar-legal dictionaries (regex above, |angle| ≤ 45°);
+* the group order;
+* a one-entry dictionary;
+* that a single flipped byte in a stream is detected.
+
+**Measured.** The shard 2 canary (layer 0) went 1.38 GB → 0.907 GB (0.659), 13.8 s convert + verify on 7 CPUs. It was re-downloaded from the bucket
+(SHA-256 matched) and verified again, independently, against the upstream OpenUncensored/Ergo-Uncensored shard: all 12 tensors bit-exact.
+
+**Bucket job** (`run_bucket.py --profile condensed`). For each shard it runs: download → convert + verify → budget check → upload → confirm. The budget
+check requires the bucket total + this file ≤ 1 TB − 10 GB. Confirm means the remote size and Xet hash are read back. The manifest is then marked
+`uploaded`, the original shard is deleted (with `--delete-originals`), and the manifest is marked `done`. Re-running the same command resumes.
+Once, at the start, the job copies config, tokenizer, chat template, the source index, LICENSE.md (the Amazon Ergo Open-Weights License)
+and the training-content summary into `shell64/`, with a README that explains the format and cites the license. It updates `shell64/index.json` after every shard.
