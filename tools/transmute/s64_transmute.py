@@ -17,6 +17,7 @@ ALIGN = 64
 TOOLS = "mpehskr"                       # code = index: m=0 p=1 e=2 h=3 s=4 k=5 r=6
 KINDS = {0: "d", 1: "d-", 2: "d+", 3: "db"}   # d = neutral(+0), d- negative, d+ positive (can build), db = both (signed zero)
 MAXPREC_LEGAL = 6                       # ash-radian MAXPREC: the documented limit. Never exceeded.
+KIND_FIELD_BANDS = 4                    # refinement bands per tool letter from kind (d+/d- vs db) x field (f): no new letters
 
 class PrecisionLimit(Exception):
     """A tensor cannot be encoded one-to-one inside the documented grammar (|angle| <= 45 at <= 6 decimals)."""
@@ -103,59 +104,100 @@ def logical_count(kind, nbytes):
 def angle_bits(prec):
     return math.ceil(math.log2(2 * 45 * 10 ** prec + 1))
 
-def make_rule(kind, mag_min, mag_max):
-    """Rule: nonzero magnitude code c -> angle units u = (c - base + 1) * step at 10^-prec degree,
-    signed by kind (d+ positive, d- negative). Zero -> angle 0 with kind d (+0) or db (-0). One-to-one by construction."""
+def make_rule(kind, mag_min, mag_max, tool="m"):
+    """Rule: nonzero magnitude code c -> angle units, signed by kind. Zero -> angle 0 with kind d (+0) or db (-0).
+    Single band (span <= 45*10^6): units = (c - base + 1) * step at the fewest decimals that fit (step spreads codes over +-45).
+    Refinement bands (F32 only in practice): prec 6, step 1, counted from the TOP magnitude down, so band 0 holds the
+    largest values and each band's largest value sits at 45.000000:
+        r = top - c;  band = r // 45,000,000;  units = 45,000,000 - r % 45,000,000
+    The kind and field select the band inside one tool letter:
+        band 0: d+ / d-     band 1: db / db-     band 2: f d+ / f d-     band 3: f db / f db-
+    Only a tensor needing more than 4 bands continues into the next tool letter(s) in Natural Tool order (bands 4-7, ...).
+    That is documented per tensor in rule["tools"]. One-to-one by construction."""
     if kind == "mxfp4_e2m1": base, top = 1, 7          # fixed ladder: 7 levels x 6.4 deg = 44.8 (= ash-radian fromRecord)
     elif kind == "e8m0":     base, top = 1, 256
     else:                    base, top = (int(mag_min), int(mag_max)) if mag_max > 0 else (1, 1)
     span = top - base + 1
-    prec = next(p for p in range(1, 10) if span <= 45 * 10 ** p)
-    if prec > MAXPREC_LEGAL:
-        raise PrecisionLimit(f"{kind}: {span} magnitude codes in span (table-free rule) need {prec} decimals; the grammar allows {MAXPREC_LEGAL} "
-                             f"({45 * 10 ** MAXPREC_LEGAL} angle steps per sign)")
-    step = (45 * 10 ** prec) // span
+    L = 45 * 10 ** MAXPREC_LEGAL
+    tools = [tool]
+    if span <= L:
+        prec = next(p for p in range(1, MAXPREC_LEGAL + 1) if span <= 45 * 10 ** p)
+        step, bands = (45 * 10 ** prec) // span, 1
+    else:
+        bands = -(-span // L)
+        need_tools = -(-bands // KIND_FIELD_BANDS)
+        if need_tools > len(TOOLS):
+            raise PrecisionLimit(f"{kind}: {span} magnitude codes in span need {bands} bands; 7 tools x {KIND_FIELD_BANDS} give {7 * KIND_FIELD_BANDS}")
+        i = TOOLS.index(tool); tools = [TOOLS[(i + j) % 7] for j in range(need_tools)]
+        prec, step = MAXPREC_LEGAL, 1
     ab = angle_bits(prec)
-    return {"base": base, "top": top, "step": step, "prec": prec, "angle_bits": ab, "state_bits": 3 + 1 + 2 + ab,
-            "extended_precision": prec > MAXPREC_LEGAL}
+    return {"base": base, "top": top, "step": step, "prec": prec, "bands": bands, "tools": tools,
+            "angle_bits": ab, "state_bits": 3 + 1 + 2 + ab}
 
 def encode_states(tool_code, rule, sign, mag):
     lim = 45 * 10 ** rule["prec"]
     nz = mag != 0
-    units = np.where(nz, (mag.astype(np.int64) - rule["base"] + 1) * rule["step"], 0)
     neg = sign.astype(bool)
-    kind = np.where(nz, np.where(neg, 1, 2), np.where(neg, 3, 0)).astype(np.uint64)
-    ang = (lim + np.where(nz & neg, -units, units)).astype(np.uint64)
     ab = rule["angle_bits"]
-    return (np.uint64(tool_code) << np.uint64(ab + 3)) | (kind << np.uint64(ab)) | ang   # field bit = 0
+    if rule.get("bands", 1) == 1:
+        units = np.where(nz, (mag.astype(np.int64) - rule["base"] + 1) * rule["step"], 0)
+        kind = np.where(nz, np.where(neg, 1, 2), np.where(neg, 3, 0)).astype(np.uint64)
+        field = np.zeros(mag.shape, np.uint64)
+        tool = np.full(mag.shape, tool_code, np.uint64)
+    else:
+        r = np.where(nz, rule["top"] - mag.astype(np.int64), 0)
+        band = r // lim
+        units = np.where(nz, lim - r % lim, 0)
+        kb = band % KIND_FIELD_BANDS
+        kind = np.where(nz, np.where(kb & 1, 3, np.where(neg, 1, 2)), np.where(neg, 3, 0)).astype(np.uint64)
+        field = np.where(nz, kb >> 1, 0).astype(np.uint64)
+        tcodes = np.array([TOOLS.index(t) for t in rule["tools"]], np.uint64)
+        tool = np.where(nz, tcodes[band // KIND_FIELD_BANDS], tcodes[0]).astype(np.uint64)
+    ang = (lim + np.where(nz & neg, -units, units)).astype(np.uint64)
+    return (tool << np.uint64(ab + 3)) | (field << np.uint64(ab + 2)) | (kind << np.uint64(ab)) | ang
 
 def decode_states(states, rule, tool_code):
-    """Reference decoder (verification only). Returns (sign, mag, n_illegal)."""
-    ab = np.uint64(rule["angle_bits"]); lim = 45 * 10 ** rule["prec"]
-    tool = (states >> (ab + np.uint64(3))) & np.uint64(7)
-    field = (states >> (ab + np.uint64(2))) & np.uint64(1)
+    """Reference decoder (verification only): angle -> number, path chosen by tool, kind and field. Returns (sign, mag, n_illegal)."""
+    ab = np.uint64(rule["angle_bits"]); lim = 45 * 10 ** rule["prec"]; bands = rule.get("bands", 1)
+    tool = ((states >> (ab + np.uint64(3))) & np.uint64(7)).astype(np.int64)
+    field = ((states >> (ab + np.uint64(2))) & np.uint64(1)).astype(np.int64)
     kind = ((states >> ab) & np.uint64(3)).astype(np.int64)
     ang = (states & ((np.uint64(1) << ab) - np.uint64(1))).astype(np.int64) - lim
     units = np.abs(ang)
-    bad = (tool != tool_code) | (field != 0) | (units > lim)
-    bad |= ((kind == 0) | (kind == 3)) & (ang != 0)
+    zero = (kind == 0) | ((kind == 3) & (ang == 0))
+    bad = (units > lim)
+    bad |= (kind == 0) & (ang != 0)
     bad |= (kind == 1) & (ang >= 0)
     bad |= (kind == 2) & (ang <= 0)
-    bad |= (units % rule["step"]) != 0
-    mag = np.where(units > 0, units // rule["step"] + rule["base"] - 1, 0).astype(np.uint64)
-    sign = ((kind == 1) | (kind == 3)).astype(np.uint8)
-    return sign, mag, int(bad.sum())
+    bad |= zero & ((field != 0) | (tool != tool_code))
+    if bands == 1:
+        bad |= (tool != tool_code) | (field != 0) | ((kind == 3) & (ang != 0))
+        bad |= (units % rule["step"]) != 0
+        mag = np.where(units > 0, units // rule["step"] + rule["base"] - 1, 0)
+        sign = ((kind == 1) | (kind == 3)).astype(np.uint8)
+    else:
+        tl = rule.get("tools", [TOOLS[tool_code]]); tix = np.full(8, -1, np.int64)
+        for j, t in enumerate(tl): tix[TOOLS.index(t)] = j
+        ti = tix[tool]
+        bad |= ti < 0
+        band = KIND_FIELD_BANDS * np.maximum(ti, 0) + (kind == 3).astype(np.int64) + 2 * field
+        bad |= ~zero & (band >= bands)
+        mag = np.where(zero, 0, rule["top"] - (band * lim + lim - units))
+        bad |= ~zero & (mag < rule["base"])
+        sign = np.where(zero, (kind == 3), (ang < 0)).astype(np.uint8)
+    return sign, mag.astype(np.uint64), int(bad.sum())
 
-def state_text(tool_code, kind, units, prec, field=False):
-    """Human form per ash-radian format(): hd+44.8, hd-6.4, hd0.0 (+0), hdb0.0 (-0)."""
-    u = 10 ** prec
-    return TOOLS[tool_code] + ("f" if field else "") + KINDS[kind] + "%d.%0*d" % (units // u, prec, units % u)
+def state_text(tool_code, kind, ang, prec, field=False):
+    """Human form per ash-radian format(): hd+44.8, hd-6.4, hd0.0 (+0), hdb0.0 (-0), mdb-12.000001, mfd+3.000000."""
+    u = 10 ** prec; a = abs(ang)
+    k = KINDS[kind] + ("-" if kind == 3 and ang < 0 else "")
+    return TOOLS[tool_code] + ("f" if field else "") + k + "%d.%0*d" % (a // u, prec, a % u)
 
 def states_to_text(states, rule):
     ab = rule["angle_bits"]; lim = 45 * 10 ** rule["prec"]; out = []
     for s in np.asarray(states, np.uint64).tolist():
         tool = (s >> (ab + 3)) & 7; field = (s >> (ab + 2)) & 1; kind = (s >> ab) & 3; ang = (s & ((1 << ab) - 1)) - lim
-        out.append(state_text(tool, kind, abs(ang), rule["prec"], bool(field)))
+        out.append(state_text(tool, kind, ang, rule["prec"], bool(field)))
     return out
 
 # ---------------- bit packing (MSB-first state, little-endian bit stream) ----------------
@@ -231,11 +273,11 @@ def convert(src, dst, workers=6, log=print):
                 step_b = int(CHUNK * chunk_bytes(kind)); parts = [(src, start, x, min(b, x + step_b), kind) for x in range(a, b, step_b)]
                 mm = list(ex.map(_scan, parts)); mins = [x for x, y in mm if y > 0]
                 try:
-                    rule = make_rule(kind, min(mins) if mins else 0, max(y for _, y in mm))
+                    rule = make_rule(kind, min(mins) if mins else 0, max(y for _, y in mm), tool)
                 except PrecisionLimit as e:
                     blocked.append(f"{name}: {e}"); continue
             else:
-                rule = make_rule(kind, 0, 0)
+                rule = make_rule(kind, 0, 0, tool)
             n = logical_count(kind, b - a)
             shape = list(v["shape"])
             if kind == "mxfp4_e2m1": shape = shape[:-1] + [shape[-1] * 2]
@@ -291,7 +333,8 @@ def convert(src, dst, workers=6, log=print):
              "tensors": len(index), "states": sum(q["n"] for q in res.values()),
              "all_exact": all(e["verified_exact"] for e in index.values()),
              "illegal_states": sum(q["illegal"] for q in res.values()),
-             "extended_precision_tensors": [k for k, e in index.items() if e["rule"]["extended_precision"]]}
+             "banded_tensors": [k for k, e in index.items() if e["rule"].get("bands", 1) > 1],
+             "tool_borrowing_tensors": {k: e["rule"]["tools"] for k, e in index.items() if len(e["rule"].get("tools", [])) > 1}}
     return header, stats
 
 def read_header(path):
