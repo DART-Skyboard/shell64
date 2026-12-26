@@ -173,15 +173,15 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
   }
   function brief(t) { if (t.length > 20) { t = t.slice(0, 21); t = t.slice(0, Math.max(8, t.lastIndexOf(" "))).replace(/ (and|or|of|the)$/, ""); } return t.charAt(0).toUpperCase() + t.slice(1); }
   function ticker(i) {
-    if (scene === 3) return; var e = sess.path[i].ev[0], y = scene === 1 ? (V2 ? .64 : .7) : 1.27, x = scene === 1 ? (V2 ? -1.1 : -.93) : -.98, h = V2 && scene === 1 ? .15 : .135, sw = (tx.font = "600 100px " + FONT, tx.measureText(e.state).width / 100 * h) + .08;
-    words(NF + NT, NK, [{ t: e.state, x: x, y: y + .16, h: h, c: GOLD, w: 600 }, { t: brief(e.label), x: x + sw, y: y + .16, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.86 - sw }]);
+    if (scene === 3) return; var e = sess.path[i].ev[0], z = scene === 2 ? fit[2] : 1, y = scene === 1 ? (V2 ? .64 : .7) : 1.07 + .36 * z - .16, x = scene === 1 ? (V2 ? -1.1 : -.93) : -.98 * z, h = (V2 && scene === 1 ? .15 : .135) * z, sw = (tx.font = "600 100px " + FONT, tx.measureText(e.state).width / 100 * h) + .08;
+    words(NF + NT, NK, [{ t: e.state, x: x, y: y + .16, h: h, c: GOLD, w: 600 }, { t: brief(e.label), x: x + sw, y: y + .16, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.86 * z - sw }]);
   }
   function dress() { /* put on the display for this scene */
     if (!sess || !scene) return; var live = sess.source === "live" ? "Live session" : "Example session", n = 0; sess.path.forEach(function (p) { n += p.ev.length; });
     walk = 0; ticked = -1; tickAt = 0;
     if (scene === 1 && V2) { helix(sess); words(NF, NT, [{ t: live, x: -1.1, y: -.64, h: .17, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -1.1, y: .62, h: .12, c: DIM, w: 550 }]); }
     else if (scene === 1) { helix(sess); words(NF, NT, [{ t: live, x: -.93, y: -.76, h: .16, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -.93, y: .68, h: .105, c: DIM, w: 550 }]); }
-    else if (scene === 2) { clock(sess); words(NF, NT, [{ t: live, x: -.98, y: 1.26, h: .125, c: PALE, w: 650 }, { t: n + " events", x: .42, y: 1.26, h: .125, c: DIM, w: 550 }]); }
+    else if (scene === 2) { clock(sess); var z = fit[2]; words(NF, NT, [{ t: live, x: -.98 * z, y: 1.07 + .19 * z, h: .125 * z, c: PALE, w: 650 }, { t: n + " events", x: .42 * z, y: 1.07 + .19 * z, h: .125 * z, c: DIM, w: 550 }]); }
     else if (V2) towers(sess); else { cube(sess); ergo(); }
   }
 
@@ -208,9 +208,30 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
   var tP = tex(0, gl.LINEAR_MIPMAP_LINEAR), tM = tex(1, gl.LINEAR), fb = gl.createFramebuffer(); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, MW, MH, 0, gl.RED, gl.UNSIGNED_BYTE, null);
 
   /* ---------- frame ---------- */
-  var track = null, sess = null, scene = 0, walk = 0, ticked = -1, tickAt = 0, cw = 0, ch = 0, W = 0, H = 0, dpr = 1, last = 0, lag = null, burst = 0, yaw = .4, keep = 1, acc = 0, cnt = 0, clear = true, front = false, ptr = { x: 9, y: 9, on: 0, to: 0, sx: 0, sy: 0 }, dead = false, spinV = 0, lastDraw = 0;
+  var track = null, sess = null, scene = 0, walk = 0, ticked = -1, tickAt = 0, cw = 0, ch = 0, W = 0, H = 0, dpr = 1, last = 0, lag = null, burst = 0, yaw = .4, keep = 1, acc = 0, cnt = 0, clear = true, ptr = { x: 9, y: 9, on: 0, to: 0, sx: 0, sy: 0 }, dead = false, spinV = 0, lastDraw = 0;
+  /* The panels always stand on the glass in the picture, whatever the window's shape. The video covers the window, so a narrow window
+     sees only part of its width: this works out which part for every frame, so the glass (and as much of her as fits) stays in view.
+     The video and this canvas are moved by the same amount. fit: how much of the glass each display fills, on the side nearest her. */
+  var pan = null, vis = 960, fit = { 1: 1, 2: 1, 3: 1 }, ease = 0, panX = "";
+  function place(o) { /* o: a pose in track. centre and half width of the display, 960 px picture */
+    var p = track, s = p[o + 15], F = p[o + 14], c = 480 + F * p[o + 3] / p[o + 11], q = V2 && s !== 2 ? (1 - fit[s]) * (1 - 2 * sm(380, 580, c)) * p[o + 12] : 0, z = p[o + 11] + p[o + 8] * q;
+    return { q: q, c: 480 + F * (p[o + 3] + p[o] * q) / z, h: F * p[o + 12] * fit[s] / z, d: 1 - 2 * sm(380, 580, c) };
+  }
+  function frame() {
+    if (!track) return; var sc = Math.max(cw / 960, ch / 540), i, k, was = fit[2]; vis = Math.min(960, cw / sc); pan = null; fit = { 1: 1, 2: 1, 3: 1 }; if (vis > 959) return;
+    var n = track.length / 16, big = { 1: 1, 2: 1, 3: 1 }; for (i = 0; i < n; i++) { k = track[i * 16 + 15]; big[k] = Math.max(big[k], place(i * 16).h * 2); }
+    for (k in fit) fit[k] = Math.min(1, Math.max(.6, (vis - 206) / big[k]), .94 * vis / big[k]);
+    var L = new Float32Array(TOTAL), g = [], t = 0, R = 42; pan = new Float32Array(TOTAL);
+    for (i = 0; i < TOTAL; i++) {
+      var f = IDX ? IDX[i] : i + 1 > HALF ? 2 * HALF - i - 1 : i + 1, a = place((f - 1) * 16), more = Math.min(190, Math.max(0, vis - 2 * a.h - 16)), lo = a.c - a.h - 8 - (a.d < 0 ? -a.d * more : 0), hi = a.c + a.h + 8 + (a.d > 0 ? a.d * more : 0);
+      L[i] = Math.max(0, Math.min(960 - vis, hi - lo > vis ? (lo + hi - vis) / 2 : Math.max(hi - vis, Math.min(lo, (960 - vis) / 2))));
+    }
+    for (i = -R; i <= R; i++) { g.push(Math.exp(-i * i / 392)); t += g[i + R]; }
+    for (i = 0; i < TOTAL; i++) { var x = 0; for (k = -R; k <= R; k++) x += L[(i + k + TOTAL) % TOTAL] * g[k + R]; pan[i] = x / t; }
+    if (scene === 2 && was !== fit[2]) dress();
+  }
   function layout() {
-    cw = innerWidth; ch = innerHeight; dpr = Math.min(devicePixelRatio || 1, 1.75, 1920 / cw); front = cw / ch < 1; var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (w === W && h === H) return; W = cv.width = w; H = cv.height = h;
+    cw = vid.offsetWidth || innerWidth; ch = vid.offsetHeight || innerHeight; cv.style.width = cw + "px"; cv.style.height = ch + "px"; dpr = Math.min(devicePixelRatio || 1, 1.75, 1920 / cw); frame(); var w = Math.round(cw * dpr), h = Math.round(ch * dpr); if (w === W && h === H) return; W = cv.width = w; H = cv.height = h;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tP); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tP, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
@@ -218,29 +239,29 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
   function wipe() { if (!clear) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = true; } }
   function draw(time, now) {
     if (dead || !track || !mat || !sess) return; var raw = Math.max(1, Math.min(TOTAL, Math.round(time * FPS + .01) + 1)), f = IDX ? IDX[raw - 1] : raw > HALF ? 2 * HALF - raw : raw, dt = Math.min(.25, (now - last) / 1000 || .033), took = now - last; last = now; back = IDX ? (IDX[raw] || f) < f : raw >= HALF; T += dt;
-    var s = 0, k; for (k in SC) if (raw >= SC[k][0] - 16 && raw <= SC[k][3]) s = +k; if (cv.clientWidth !== cw || innerHeight !== ch) layout();
+    var s = 0, k; for (k in SC) if (raw >= SC[k][0] - 16 && raw <= SC[k][3]) s = +k; if (vid.offsetWidth !== cw || vid.offsetHeight !== ch) layout();
+    var mid = (960 - vis) / 2, left = mid; ease = Math.min(1, ease + dt / 1.5); if (pan) left += (pan[raw - 1] - mid) * sm(0, 1, ease); k = vis > 959 ? "" : (left / (960 - vis) * 100).toFixed(3) + "% 50%"; if (k !== panX) vid.style.objectPosition = panX = k;
     if (s !== scene) { scene = s; lag = null; if (s) { dress(); burst = .8; } }
-    if (!s) return wipe(); var show = sm(SC[s][0], SC[s][1], raw) * (1 - sm(SC[s][2], SC[s][3], raw)), cut = matte(f); if (show <= 0) return wipe(); if (!cut && !front && Math.abs(shown - f) > 4) return wipe(); /* a late outline may stand in for a moment */
+    if (!s) return wipe(); var show = sm(SC[s][0], SC[s][1], raw) * (1 - sm(SC[s][2], SC[s][3], raw)), cut = matte(f); if (show <= 0) return wipe(); if (!cut && Math.abs(shown - f) > 4) return wipe(); /* a late outline may stand in for a moment */
     var o = (f - 1) * 16, p = track, S = p[o + 13], F = p[o + 14], asp = p[o + 12] / S, C = [p[o + 3], p[o + 7], p[o + 11]], sc = Math.max(cw / 960, ch / 540), M = [p[o], p[o + 4], p[o + 8], p[o + 1], p[o + 5], p[o + 9], p[o + 2], p[o + 6], p[o + 10], C[0], C[1], C[2]];
-    var sx = 0, sy = 0; if (front) { /* upright screens crop the sides away: bring the panel to the middle, in front of her */
-      var vis = cw / sc; S *= Math.min(1, vis * .44 / (F * p[o + 12] / C[2])); sx = -C[0] / C[2]; sy = (270 + 120 - 270) / F - C[1] / C[2]; }
-    if (!lag) lag = C.slice(); var e = 1 - Math.exp(-dt * 3.2), d = [0, 0, 0]; for (var i = 0; i < 3; i++) lag[i] += (C[i] - lag[i]) * e; for (i = 0; i < 3; i++) d[i] = (M[i * 3] * (lag[0] - C[0]) + M[i * 3 + 1] * (lag[1] - C[1]) + M[i * 3 + 2] * (lag[2] - C[2])) / S; if (front) d = [0, 0, 0];
+    if (vis < 959 && V2 && s !== 2) { var q = place(o).q; for (k = 0; k < 3; k++) C[k] = M[9 + k] += M[k] * q; S *= fit[s]; }
+    if (!lag) lag = C.slice(); var e = 1 - Math.exp(-dt * 3.2), d = [0, 0, 0]; for (var i = 0; i < 3; i++) lag[i] += (C[i] - lag[i]) * e; for (i = 0; i < 3; i++) d[i] = (M[i * 3] * (lag[0] - C[0]) + M[i * 3 + 1] * (lag[1] - C[1]) + M[i * 3 + 2] * (lag[2] - C[2])) / S;
     burst *= Math.exp(-dt * 2); spinV += (.3 - spinV) * (1 - Math.exp(-dt * 1.5)); yaw += dt * spinV; ptr.on += (ptr.to - ptr.on) * (1 - Math.exp(-dt * 7));
     /* pointer onto the panel */
-    var a = ((ptr.sx - cw / 2) / sc) / F - sx, b = ((ptr.sy - ch / 2) / sc) / F - sy, nn = M[6] * C[0] + M[7] * C[1] + M[8] * C[2], den = M[6] * a + M[7] * b + M[8], kk = nn / (den || 1), wx = a * kk - C[0], wy = b * kk - C[1], wz = kk - C[2]; ptr.x = (M[0] * wx + M[1] * wy + M[2] * wz) / S; ptr.y = (M[3] * wx + M[4] * wy + M[5] * wz) / S;
+    var a = (ptr.sx / sc + left - 480) / F, b = ((ptr.sy - ch / 2) / sc) / F, nn = M[6] * C[0] + M[7] * C[1] + M[8] * C[2], den = M[6] * a + M[7] * b + M[8], kk = nn / (den || 1), wx = a * kk - C[0], wy = b * kk - C[1], wz = kk - C[2]; ptr.x = (M[0] * wx + M[1] * wy + M[2] * wz) / S; ptr.y = (M[3] * wx + M[4] * wy + M[5] * wz) / S;
     var L = sess.path.length; walk += dt * Math.max(5, L / 26); if (walk > L + 5) { walk = 0; ticked = -1; }
     if (T > tickAt && s < 3) { i = Math.min(L - 1, walk | 0); while (i > ticked && !sess.path[i].ev.length) i--; if (i > ticked) { ticked = i; tickAt = T + 2.8; ticker(i); } }
-    var V = [2 * sc / cw, 2 * sc / ch, -960 * sc / cw, -540 * sc / ch], cam = [F, 0, sx, sy], solid = s === 3 ? .25 : .7, cy = Math.cos(yaw), sn = Math.sin(yaw), ct = Math.cos(-.35), st = Math.sin(-.35), spin, at, fig;
+    var V = [2 * sc / cw, 2 * sc / ch, vis < 959 ? -1 - 2 * sc * left / cw : -960 * sc / cw, -540 * sc / ch], cam = [F, 0, 0, 0], solid = s === 3 ? .25 : .7, cy = Math.cos(yaw), sn = Math.sin(yaw), ct = Math.cos(-.35), st = Math.sin(-.35), spin, at, fig;
     if (s === 2) { var t1 = .16 * Math.sin(T * .7), t2 = .2 * Math.cos(T * .55), z = T * .05, cz = Math.cos(z), sz = Math.sin(z); spin = [cz, sz, t1, -sz, cz, t2, -t1 * cz + t2 * sz, -t2 * cz - t1 * sz, 1]; at = [.009, .073, -.03]; fig = 1; }
     else { spin = [cy, st * sn, -ct * sn, 0, ct, st, sn, -st * cy, ct * cy]; at = s === 1 && V2 ? [.2, -.02, -.4] : s === 1 ? [.05, -.05, -.45] : [.83, -.06, -.6]; fig = s === 1 ? 1 : .62; if (s === 1) { var lt = .2; spin = [cy, sn * lt * .9, -sn, 0, 1, lt, sn, -cy * lt, cy]; }
       if (s === 3 && V2) { var sw = .42 * Math.sin(T * .45) + (ptr.down ? 0 : 0), sc2 = Math.cos(sw), ss2 = Math.sin(sw); spin = [sc2, ss2 * .16, -ss2, 0, 1, .16, ss2, -sc2 * .16, sc2]; at = [0, 0, -.28]; fig = 1; } }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     function com(P) { gl.useProgram(P.p); gl.uniformMatrix4x3fv(P.uM, false, M); gl.uniform4fv(P.uCam, cam); gl.uniform4fv(P.uView, V); gl.uniform1f(P.uS, S); gl.uniform1f(P.uT, T); }
-    com(GP); gl.bindVertexArray(qv); (s === 2 ? [[-1.08, 1.07, 1.1, 1.5]].concat(front ? [[-asp, -1, asp, 1.0]] : []) : V2 && !front ? [] : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 2 && !front ? .2 : s === 3 ? .4 : .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+    com(GP); gl.bindVertexArray(qv); (s === 2 ? [[-1.08 * fit[2], 1.07, 1.1 * fit[2], 1.07 + .43 * fit[2]]] : V2 ? [] : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 2 ? .2 : s === 3 ? .4 : .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     com(PP); gl.uniform1f(PP.uPx, sc * dpr); gl.uniform1f(PP.uWalk, walk); gl.uniform1f(PP.uKeep, keep); gl.uniform1f(PP.uBurst, burst); gl.uniform1f(PP.uFig, fig); gl.uniform1i(PP.uN, NF); gl.uniformMatrix3fv(PP.uSpin, false, spin); gl.uniform3fv(PP.uAt, at); gl.uniform3fv(PP.uLag, d); gl.uniform4f(PP.uPtr, ptr.x, ptr.y, ptr.on, 0); gl.uniform1f(PP.uSolid, solid);
     gl.bindVertexArray(va); gl.drawArrays(gl.POINTS, 0, N); gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tP); gl.generateMipmap(gl.TEXTURE_2D);
-    gl.useProgram(CP.p); gl.uniform1i(CP.uP, 0); gl.uniform1i(CP.uMat, 1); gl.uniform4fv(CP.uView, V); gl.uniform1f(CP.uShow, show); gl.uniform1f(CP.uCut, front ? 0 : 1); gl.uniform1f(CP.uSolid, solid); gl.bindVertexArray(ev); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); clear = false; lastDraw = raw;
+    gl.useProgram(CP.p); gl.uniform1i(CP.uP, 0); gl.uniform1i(CP.uMat, 1); gl.uniform4fv(CP.uView, V); gl.uniform1f(CP.uShow, show); gl.uniform1f(CP.uCut, 1); gl.uniform1f(CP.uSolid, solid); gl.bindVertexArray(ev); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); clear = false; lastDraw = raw;
     if (took < 250) { acc += took; if (++cnt >= 60) { if (acc / cnt > 48 && keep > .45) keep = Math.max(.45, keep * .82); acc = cnt = 0; } }
   }
   /* one drawing for each picture the video shows */
@@ -265,6 +286,6 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
       track = new Float32Array(r[0]); mat = r[1]; if (mat.idx) { IDX = mat.idx; FPS = mat.fps; TOTAL = mat.total; SC = mat.scenes; } blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
     }).catch(function (e) { console.warn("home stage", e); });
   }
-  window.__homeStage = function () { return { frame: lastDraw, scene: scene, src: sess && sess.source, keep: keep, matte: shown, runs: Object.keys(runs), front: front, clear: clear }; };
+  window.__homeStage = function () { return { frame: lastDraw, scene: scene, src: sess && sess.source, keep: keep, matte: shown, runs: Object.keys(runs), vis: Math.round(vis), pan: panX, clear: clear }; };
   if (document.readyState === "complete") setTimeout(load, 400); else addEventListener("load", function () { setTimeout(load, 400); });
 })();
