@@ -7,16 +7,19 @@
      3  the Shell 64 room                  Ergo's weight file against its Shell 64 file, with the session cube; it follows her turn
    home/track.bin   one pose a frame: 3x4 matrix, half width, half height, focal length (960 px wide picture), scene
    home/matte.bin   her outline, 640x360 in 16 levels, frames XORed and deflated in runs (home/matte.json)
-   Both hold frames 1-897. After that this video runs backwards: frame f shows frame 1794 - f. They fit static/shell64.mp4 only. */
+   Both hold frames 1-897. After that this video runs backwards: frame f shows frame 1794 - f. They fit static/shell64.mp4 only.
+   The newer cut, static/home-bg.mp4, has its writing wiped off the glass, so its panels stand on the real glass in the picture:
+   home/track2.bin, matte2.bin and matte2.json (which also lists the scenes and which stored frame each video frame uses). */
 (function () {
   "use strict";
   if (window.__homeStage) return; window.__homeStage = function () { return null; };
   var me = document.currentScript, BASE = new URL("../", me && me.src || location.href).href;
-  var FPS = 30, HALF = 897, TOTAL = 1340, vid = document.getElementById("bgvid");
+  var FPS = 30, HALF = 897, TOTAL = 1340, IDX = null, V2 = false, vid = document.getElementById("bgvid");
   if (!vid || matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator.connection && navigator.connection.saveData) || typeof DecompressionStream !== "function") return;
   var cv = document.createElement("canvas"); cv.setAttribute("aria-hidden", "true");
   cv.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;z-index:-9;pointer-events:none;margin:0;max-width:none";
   var gl = cv.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false }); if (!gl) return;
+  V2 = /home-bg/.test((vid.querySelector("source") || vid).src || "");
   /* when each scene's panel is there, in video frames: in from-to, out from-to */
   var SC = { 1: [32, 50, 292, 306], 2: [336, 350, 434, 445], 3: [464, 484, 1314, 1328] };
 
@@ -40,7 +43,7 @@ void main(){
     if(aM.x>=0.){float d=uWalk-aM.x;glow=.62+2.4*exp(-max(d,0.)*.2)*step(-.2,d)+.3*step(0.,d);if(aM.z>.5){size*=1.35;glow*=1.1+.35*sin(uT*2.6+aM.x);}if(abs(d)<.8)size*=1.6;}
     p=uSpin*(p*uFig)+uAt;
   }else{p+=swirl(p*1.7+r,uT*.8)*.09*fly;p+=vec3(sin(uT*1.1+r*50.),cos(uT*1.3+r2*50.),sin(uT*.9+r*80.)*3.)*.0012;glow=.9+.25*sin(uT*1.7+p.x*3.+r*6.);}
-  p+=uLag*(r*r*.85);                                             /* loose ones trail when the panel moves */
+  p+=uLag*max(0.,r-.76)*3.2;                                             /* loose ones trail when the panel moves */
   vec2 dp=p.xy-uPtr.xy;float pd=length(dp)+1e-4,pu=uPtr.z*exp(-pd*pd*14.);p.xy+=dp/pd*pu*.2;p.z-=pu*.3*r;glow+=pu*.6;
   gl_Position=project(p);
   float px=uPx*(gl_VertexID<uN?size/sqrt(uKeep):size*.92)*uS*uCam.x/gl_Position.w*.0062,sz=max(px,1.25);
@@ -55,16 +58,16 @@ void main(){float a=vC.a*smoothstep(.5,.12,length(gl_PointCoord-.5));o=vec4(vC.r
 precision highp float;in vec2 vU;uniform vec4 uRect;uniform float uT,uTint;out vec4 o;
 void main(){vec2 c=(uRect.xy+uRect.zw)*.5,h=(uRect.zw-uRect.xy)*.5,q=abs(vU-c)-h+.09;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.09;
   float aa=fwidth(d),in_=smoothstep(aa,-aa,d),line=smoothstep(.014,.0,abs(d)),halo=exp(-abs(d)*26.)*.34;
-  float run=.55+.45*sin(atan(vU.y-c.y,vU.x-c.x)*2.-uT*.9),sheen=smoothstep(.5,0.,abs((vU.x-c.x)*.8+(vU.y-c.y)+1.6*sin(uT*.23)))*.05;
+  float dim=smoothstep(.1,.32,uTint)*.6+.4;float run=.55+.45*sin(atan(vU.y-c.y,vU.x-c.x)*2.-uT*.9),sheen=smoothstep(.5,0.,abs((vU.x-c.x)*.8+(vU.y-c.y)+1.6*sin(uT*.23)))*.05;
   vec3 e=mix(vec3(.24,.55,1.),vec3(.7,.92,1.),run);float a=in_*uTint;
-  o=vec4(vec3(.02,.06,.12)*a+e*(line*(.3+.4*run)+halo*(.22+.34*run))+vec3(.4,.7,1.)*sheen*in_,a+line*.25);}`;
+  o=vec4(vec3(.02,.06,.12)*a+e*dim*(line*(.3+.4*run)+halo*(.22+.34*run))+vec3(.4,.7,1.)*sheen*in_,a+line*.25*dim);}`;
   var CVS = `#version 300 es
 precision highp float;out vec2 vS;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;vS=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
   var CFS = `#version 300 es
 precision highp float;in vec2 vS;uniform sampler2D uP,uMat;uniform vec4 uView;uniform float uShow,uCut,uSolid;out vec4 o;
 void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoothstep(.12,.88,texture(uMat,px/vec2(960.,540.)).r)*uCut;
   vec4 p=textureLod(uP,vS,0.);vec3 b=textureLod(uP,vS,2.4).rgb*.42+textureLod(uP,vS,4.2).rgb*.42,w=textureLod(uP,vS,4.8).rgb;
-  float k=1.-m;vec3 c=(p.rgb+b*(1.-.35*uSolid))*k+w*m*k*2.4;c=mix(c,1.-exp(-c*1.2),smoothstep(.7,1.5,max(c.r,max(c.g,c.b))));
+  float k=1.-m;vec3 c=(p.rgb+b*(1.-.6*uSolid))*k+w*m*k*2.4;c=mix(c,1.-exp(-c*1.2),smoothstep(.7,1.5,max(c.r,max(c.g,c.b))));
   o=vec4(c,clamp(p.a,0.,1.)*k)*uShow;}`;
   function prog(v, f) {
     var p = gl.createProgram(), u = {};
@@ -122,6 +125,24 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     });
   }
 
+  /* 3, newer cut: two towers on the blank glass, as tall as the two files, and the session streaming from one into the other */
+  function towers(m) {
+    var L = m.path.length, S = ERGO.share, ta = [-.62, 1.06, ICE], tb = [.46, 1.06 * S, GOLD], base = .6, w = .2, nT = Math.round(NF * .66), slab = 26;
+    retarget(0, NF, function (i, n, o) {
+      if (i < nT) {
+        var t = i % 1000 < 550 ? ta : tb, h = t[1] / 1.06 * slab, k = rnd() * h | 0, y = (k + rnd() * .5) / slab * 1.06, f = rnd() * 4 | 0, a = rnd() * 2 - 1, edge = rnd() < .42; if (edge) a = a < 0 ? -1 : 1;
+        var x = f === 0 ? -1 : f === 1 ? 1 : a, z = f === 2 ? -1 : f === 3 ? 1 : f < 2 ? a : a; if (rnd() < .1) { x = rnd() * 2 - 1; z = rnd() * 2 - 1; y = t[1]; }
+        o.x = t[0] + x * w; o.y = base - Math.min(y, t[1]); o.z = z * w; o.c = t[2]; o.a = edge ? .62 : .4; o.s = y / 1.06 * L * .45 + (t === tb ? L * .5 : 0);
+      } else {
+        var g = rnd(), s = Math.min(L - 1, g * L | 0), e = m.path[s].ev[0], r = .12 * (1 - g) + .03, q = rnd() * 6.283, d = Math.sqrt(rnd()), arc = Math.sin(g * 3.1416);
+        o.x = ta[0] + (tb[0] - ta[0]) * g + Math.cos(q) * r * d * .5; o.y = base - ta[1] * (1 - g) - tb[1] * g - arc * .16 + Math.sin(q) * r * d; o.z = Math.cos(q * 1.7) * r * d - arc * .3; o.c = e ? CAT[e.cat] || PALE : ICE; o.a = e ? .7 : .28; o.s = g * L; o.e = e ? 1 : 0;
+      }
+    });
+    words(NF, NT, [{ t: ERGO.src + " GB", x: -.98, y: -.74, h: .235, w: 650, max: .9 }, { t: ERGO.out + " GB", x: .1, y: -.46, h: .235, c: [255, 210, 138], w: 650, max: .9 },
+      { t: "Amazon Ergo", x: -.92, y: .8, h: .125, c: DIM, w: 600, max: .8 }, { t: "In Shell 64", x: .2, y: .8, h: .125, c: GOLD, w: 600, max: .8 }, { t: Math.round((1 - S) * 100) + "% smaller, projected", x: -.92, y: .99, h: .125, c: TEAL, w: 600, max: 1.9 }]);
+    words(NF + NT, NK, []);
+  }
+
   /* ---------- words ---------- */
   var tc = document.createElement("canvas"), tx = tc.getContext("2d", { willReadFrequently: true }), FONT = '"S64 Sans",system-ui,sans-serif', SCL = 230;
   function words(from, cnt, items) {
@@ -152,15 +173,16 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
   }
   function brief(t) { if (t.length > 20) { t = t.slice(0, 21); t = t.slice(0, Math.max(8, t.lastIndexOf(" "))).replace(/ (and|or|of|the)$/, ""); } return t.charAt(0).toUpperCase() + t.slice(1); }
   function ticker(i) {
-    if (scene === 3) return; var e = sess.path[i].ev[0], y = scene === 1 ? .7 : 1.27, x = scene === 1 ? -.93 : -.98, h = .135, sw = (tx.font = "600 100px " + FONT, tx.measureText(e.state).width / 100 * h) + .08;
+    if (scene === 3) return; var e = sess.path[i].ev[0], y = scene === 1 ? (V2 ? .64 : .7) : 1.27, x = scene === 1 ? (V2 ? -1.1 : -.93) : -.98, h = V2 && scene === 1 ? .15 : .135, sw = (tx.font = "600 100px " + FONT, tx.measureText(e.state).width / 100 * h) + .08;
     words(NF + NT, NK, [{ t: e.state, x: x, y: y + .16, h: h, c: GOLD, w: 600 }, { t: brief(e.label), x: x + sw, y: y + .16, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.86 - sw }]);
   }
   function dress() { /* put on the display for this scene */
     if (!sess || !scene) return; var live = sess.source === "live" ? "Live session" : "Example session", n = 0; sess.path.forEach(function (p) { n += p.ev.length; });
     walk = 0; ticked = -1; tickAt = 0;
-    if (scene === 1) { helix(sess); words(NF, NT, [{ t: live, x: -.93, y: -.76, h: .16, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -.93, y: .68, h: .105, c: DIM, w: 550 }]); }
+    if (scene === 1 && V2) { helix(sess); words(NF, NT, [{ t: live, x: -1.1, y: -.64, h: .17, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -1.1, y: .62, h: .12, c: DIM, w: 550 }]); }
+    else if (scene === 1) { helix(sess); words(NF, NT, [{ t: live, x: -.93, y: -.76, h: .16, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -.93, y: .68, h: .105, c: DIM, w: 550 }]); }
     else if (scene === 2) { clock(sess); words(NF, NT, [{ t: live, x: -.98, y: 1.26, h: .125, c: PALE, w: 650 }, { t: n + " events", x: .42, y: 1.26, h: .125, c: DIM, w: 550 }]); }
-    else { cube(sess); ergo(); }
+    else if (V2) towers(sess); else { cube(sess); ergo(); }
   }
 
   /* ---------- her outline ---------- */
@@ -195,10 +217,10 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
   function sm(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
   function wipe() { if (!clear) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); clear = true; } }
   function draw(time, now) {
-    if (dead || !track || !mat || !sess) return; var raw = Math.max(1, Math.min(TOTAL, Math.round(time * FPS) + 1)), f = raw > HALF ? 2 * HALF - raw : raw, dt = Math.min(.25, (now - last) / 1000 || .033), took = now - last; last = now; back = raw >= HALF; T += dt;
+    if (dead || !track || !mat || !sess) return; var raw = Math.max(1, Math.min(TOTAL, Math.round(time * FPS + .01) + 1)), f = IDX ? IDX[raw - 1] : raw > HALF ? 2 * HALF - raw : raw, dt = Math.min(.25, (now - last) / 1000 || .033), took = now - last; last = now; back = IDX ? (IDX[raw] || f) < f : raw >= HALF; T += dt;
     var s = 0, k; for (k in SC) if (raw >= SC[k][0] - 16 && raw <= SC[k][3]) s = +k; if (cv.clientWidth !== cw || innerHeight !== ch) layout();
     if (s !== scene) { scene = s; lag = null; if (s) { dress(); burst = .8; } }
-    if (!s) return wipe(); var show = sm(SC[s][0], SC[s][1], raw) * (1 - sm(SC[s][2], SC[s][3], raw)), cut = matte(f); if (show <= 0) return wipe(); if (!cut && !front) return wipe();
+    if (!s) return wipe(); var show = sm(SC[s][0], SC[s][1], raw) * (1 - sm(SC[s][2], SC[s][3], raw)), cut = matte(f); if (show <= 0) return wipe(); if (!cut && !front && Math.abs(shown - f) > 4) return wipe(); /* a late outline may stand in for a moment */
     var o = (f - 1) * 16, p = track, S = p[o + 13], F = p[o + 14], asp = p[o + 12] / S, C = [p[o + 3], p[o + 7], p[o + 11]], sc = Math.max(cw / 960, ch / 540), M = [p[o], p[o + 4], p[o + 8], p[o + 1], p[o + 5], p[o + 9], p[o + 2], p[o + 6], p[o + 10], C[0], C[1], C[2]];
     var sx = 0, sy = 0; if (front) { /* upright screens crop the sides away: bring the panel to the middle, in front of her */
       var vis = cw / sc; S *= Math.min(1, vis * .44 / (F * p[o + 12] / C[2])); sx = -C[0] / C[2]; sy = (270 + 120 - 270) / F - C[1] / C[2]; }
@@ -210,10 +232,11 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     if (T > tickAt && s < 3) { i = Math.min(L - 1, walk | 0); while (i > ticked && !sess.path[i].ev.length) i--; if (i > ticked) { ticked = i; tickAt = T + 2.8; ticker(i); } }
     var V = [2 * sc / cw, 2 * sc / ch, -960 * sc / cw, -540 * sc / ch], cam = [F, 0, sx, sy], solid = s === 3 ? .25 : .7, cy = Math.cos(yaw), sn = Math.sin(yaw), ct = Math.cos(-.35), st = Math.sin(-.35), spin, at, fig;
     if (s === 2) { var t1 = .16 * Math.sin(T * .7), t2 = .2 * Math.cos(T * .55), z = T * .05, cz = Math.cos(z), sz = Math.sin(z); spin = [cz, sz, t1, -sz, cz, t2, -t1 * cz + t2 * sz, -t2 * cz - t1 * sz, 1]; at = [.009, .073, -.03]; fig = 1; }
-    else { spin = [cy, st * sn, -ct * sn, 0, ct, st, sn, -st * cy, ct * cy]; at = s === 1 ? [.05, -.05, -.45] : [.83, -.06, -.6]; fig = s === 1 ? 1 : .62; if (s === 1) { var lt = .2; spin = [cy, sn * lt * .9, -sn, 0, 1, lt, sn, -cy * lt, cy]; } }
+    else { spin = [cy, st * sn, -ct * sn, 0, ct, st, sn, -st * cy, ct * cy]; at = s === 1 && V2 ? [.2, -.02, -.4] : s === 1 ? [.05, -.05, -.45] : [.83, -.06, -.6]; fig = s === 1 ? 1 : .62; if (s === 1) { var lt = .2; spin = [cy, sn * lt * .9, -sn, 0, 1, lt, sn, -cy * lt, cy]; }
+      if (s === 3 && V2) { var sw = .42 * Math.sin(T * .45) + (ptr.down ? 0 : 0), sc2 = Math.cos(sw), ss2 = Math.sin(sw); spin = [sc2, ss2 * .16, -ss2, 0, 1, .16, ss2, -sc2 * .16, sc2]; at = [0, 0, -.28]; fig = 1; } }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     function com(P) { gl.useProgram(P.p); gl.uniformMatrix4x3fv(P.uM, false, M); gl.uniform4fv(P.uCam, cam); gl.uniform4fv(P.uView, V); gl.uniform1f(P.uS, S); gl.uniform1f(P.uT, T); }
-    com(GP); gl.bindVertexArray(qv); (s === 2 ? (front ? [[-asp, -1, asp, 1.0]] : []) : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 3 ? .4 : .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+    com(GP); gl.bindVertexArray(qv); (s === 2 ? [[-1.08, 1.07, 1.1, 1.5]].concat(front ? [[-asp, -1, asp, 1.0]] : []) : V2 && !front ? [] : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 2 && !front ? .2 : s === 3 ? .4 : .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     com(PP); gl.uniform1f(PP.uPx, sc * dpr); gl.uniform1f(PP.uWalk, walk); gl.uniform1f(PP.uKeep, keep); gl.uniform1f(PP.uBurst, burst); gl.uniform1f(PP.uFig, fig); gl.uniform1i(PP.uN, NF); gl.uniformMatrix3fv(PP.uSpin, false, spin); gl.uniform3fv(PP.uAt, at); gl.uniform3fv(PP.uLag, d); gl.uniform4f(PP.uPtr, ptr.x, ptr.y, ptr.on, 0); gl.uniform1f(PP.uSolid, solid);
     gl.bindVertexArray(va); gl.drawArrays(gl.POINTS, 0, N); gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tP); gl.generateMipmap(gl.TEXTURE_2D);
@@ -238,8 +261,8 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     /* the page's own live cube already reads this feed every 30 s, so this one asks far less often */
     window.S64_FEED = window.S64_FEED || { gas: "https://script.google.com/macros/s/AKfycbyzkQxLR5miUXP6oDw-1AR1GIjgpzlw9iLw0gO_ZTeLfL849LWbNX7WVz_kf7yLWBKA_w/exec", poll: 120000, base: BASE, quiet: true };
     var face = new FontFace("S64 Sans", "url(" + BASE + "fonts/instrument-sans.woff2)", { weight: "400 700" }); document.fonts.add(face);
-    Promise.all([fetch(BASE + "home/track.bin?v=2").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + "home/matte.json?v=1").then(function (r) { return r.json(); }), fetch(BASE + "home/matte.bin?v=1").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
-      track = new Float32Array(r[0]); mat = r[1]; blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
+    Promise.all([fetch(BASE + (V2 ? "home/track2.bin?v=2" : "home/track.bin?v=2")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + (V2 ? "home/matte2.json?v=1" : "home/matte.json?v=1")).then(function (r) { return r.json(); }), fetch(BASE + (V2 ? "home/matte2.bin?v=1" : "home/matte.bin?v=1")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
+      track = new Float32Array(r[0]); mat = r[1]; if (mat.idx) { IDX = mat.idx; FPS = mat.fps; TOTAL = mat.total; SC = mat.scenes; } blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
     }).catch(function (e) { console.warn("home stage", e); });
   }
   window.__homeStage = function () { return { frame: lastDraw, scene: scene, src: sess && sess.source, keep: keep, matte: shown, runs: Object.keys(runs), front: front, clear: clear }; };
