@@ -19,3 +19,6 @@ Compares the weight file you download with its exact condensed conversion (.s64c
 
 ## Model tools
 `tools/transmute/` converts model weights to and from Shell 64. See its README and SPEC.
+
+## The dartmeadow.com home page
+`home/home-stage.js` lays live particle panels over that page's own background video (`static/shell64.mp4` in radicaldeepscale/dartmeadow), one per scene. The page needs only `<script src="https://shell64.dartmeadow.com/home/home-stage.js" defer></script>`. `home/track.bin` and `home/matte.bin` (her outline) were made from that exact video: a new video needs new ones. The Ergo figures are in `ERGO` near the middle of the script; keep them the same as `FILES.ergo` in `js/app.js`.

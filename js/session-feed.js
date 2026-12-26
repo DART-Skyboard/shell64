@@ -7,7 +7,8 @@
      s64:others   { n }   calculations made elsewhere since the last look */
 (function () {
   "use strict";
-  var GAS = window.LeatrBeacon && window.LeatrBeacon.GAS, POLL = 30000, R = window.AshRadian;
+  var SET = window.S64_FEED || {}; // a host page may set { gas, poll, base, quiet } first (see home/home-stage.js)
+  var GAS = SET.gas || (window.LeatrBeacon && window.LeatrBeacon.GAS), POLL = SET.poll || 30000, R = window.AshRadian;
   var STEP = { left: [-1, 0, 0], right: [1, 0, 0], bottom: [0, -1, 0], top: [0, 1, 0], back: [0, 0, -1], front: [0, 0, 1] };
   var last = "", timer = 0, total = -1;
 
@@ -53,7 +54,7 @@
   }
   function example() {
     if (last.indexOf("example") === 0) return;
-    fetch("stage/example-session.json").then(function (r) { return r.json(); }).then(function (r) { send(r, "example"); }).catch(function () {});
+    fetch((SET.base || "") + "stage/example-session.json").then(function (r) { return r.json(); }).then(function (r) { send(r, "example"); }).catch(function () {});
   }
   function poll() {
     clearTimeout(timer); timer = setTimeout(poll, POLL + Math.random() * 3000);
@@ -62,7 +63,7 @@
       if (!c || !c.enabled || !c.mazeId) return example();
       return read("ashtree/analytics-live/" + c.mazeId + "/latest-export.json").then(function (r) { if (!send(r, "live")) example(); });
     }).catch(example);
-    get("action=shell64activity").then(function (a) {
+    if (!SET.quiet) get("action=shell64activity").then(function (a) {
       var n = a && a.v === 1 ? Number(a.total) || 0 : -1;
       if (n >= 0) { if (total >= 0 && n > total) window.dispatchEvent(new CustomEvent("s64:others", { detail: { n: n - total } })); total = n; }
     }).catch(function () {});
