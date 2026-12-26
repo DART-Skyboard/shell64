@@ -261,7 +261,7 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     /* the page's own live cube already reads this feed every 30 s, so this one asks far less often */
     window.S64_FEED = window.S64_FEED || { gas: "https://script.google.com/macros/s/AKfycbyzkQxLR5miUXP6oDw-1AR1GIjgpzlw9iLw0gO_ZTeLfL849LWbNX7WVz_kf7yLWBKA_w/exec", poll: 120000, base: BASE, quiet: true };
     var face = new FontFace("S64 Sans", "url(" + BASE + "fonts/instrument-sans.woff2)", { weight: "400 700" }); document.fonts.add(face);
-    Promise.all([fetch(BASE + (V2 ? "home/track2.bin?v=2" : "home/track.bin?v=2")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + (V2 ? "home/matte2.json?v=1" : "home/matte.json?v=1")).then(function (r) { return r.json(); }), fetch(BASE + (V2 ? "home/matte2.bin?v=1" : "home/matte.bin?v=1")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
+    Promise.all([fetch(BASE + (V2 ? "home/track2.bin?v=3" : "home/track.bin?v=2")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + (V2 ? "home/matte2.json?v=2" : "home/matte.json?v=1")).then(function (r) { return r.json(); }), fetch(BASE + (V2 ? "home/matte2.bin?v=2" : "home/matte.bin?v=1")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
       track = new Float32Array(r[0]); mat = r[1]; if (mat.idx) { IDX = mat.idx; FPS = mat.fps; TOTAL = mat.total; SC = mat.scenes; } blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
     }).catch(function (e) { console.warn("home stage", e); });
   }
