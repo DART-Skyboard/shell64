@@ -263,7 +263,7 @@ void main(){
     var n = sess.path[i], e = n.ev[n.ev.length - 1], k = wide ? 1 : 1.4, x = LX, y = wide ? .69 : .72;
     var h = .092 * k, sw = (tx.font = "600 100px " + FONT, tx.letterSpacing = "0px", tx.measureText(e.state).width / 100 * h) + .06;
     setBlock("tick", wide ? [
-      { t: (sess.source === "live" ? "Live session" : "Example session") + ", step " + i, x: x, y: y, h: .07 * k, c: DIM, w: 550, a: .9, d: 1.2 },
+      { t: (window.S64Source ? S64Source(sess) : sess.source === "live" ? "Live session" : "Example session") + ", step " + i, x: x, y: y, h: .07 * k, c: DIM, w: 550, a: .9, d: 1.2 },
       { t: e.state, x: x, y: y + .105 * k, h: h, c: GOLD, w: 600, a: .95, d: 1.2 },
       { t: brief(e.label) + (e.detail && e.detail.length < 14 ? " " + e.detail : ""), x: x + sw, y: y + .105 * k, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.25 - sw, d: 1.2 }] : [{ t: brief(e.label), x: x, y: y + .06, h: .13, c: CAT[e.cat] || PALE, w: 650, max: 1.4, d: 1.2 }], .1);
   }

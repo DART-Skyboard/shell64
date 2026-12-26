@@ -177,7 +177,7 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     words(NF + NT, NK, [{ t: e.state, x: x, y: y + .16, h: h, c: GOLD, w: 600 }, { t: brief(e.label), x: x + sw, y: y + .16, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.86 * z - sw }]);
   }
   function dress() { /* put on the display for this scene */
-    if (!sess || !scene) return; var live = sess.source === "live" ? "Live session" : "Example session", n = 0; sess.path.forEach(function (p) { n += p.ev.length; });
+    if (!sess || !scene) return; var live = window.S64Source ? S64Source(sess) : sess.source === "live" ? "Live session" : "Example session", n = 0; sess.path.forEach(function (p) { n += p.ev.length; });
     walk = 0; ticked = -1; tickAt = 0;
     if (scene === 1 && V2) { helix(sess); words(NF, NT, [{ t: live, x: -1.1, y: -.64, h: .17, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -1.1, y: .62, h: .12, c: DIM, w: 550 }]); }
     else if (scene === 1) { helix(sess); words(NF, NT, [{ t: live, x: -.93, y: -.76, h: .16, c: PALE, w: 650 }, { t: n + " events in " + sess.path.length + " steps", x: -.93, y: .68, h: .105, c: DIM, w: 550 }]); }
@@ -283,7 +283,7 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     window.S64_FEED = window.S64_FEED || { gas: "https://script.google.com/macros/s/AKfycbyzkQxLR5miUXP6oDw-1AR1GIjgpzlw9iLw0gO_ZTeLfL849LWbNX7WVz_kf7yLWBKA_w/exec", poll: 120000, base: BASE, quiet: true };
     var face = new FontFace("S64 Sans", "url(" + BASE + "fonts/instrument-sans.woff2)", { weight: "400 700" }); document.fonts.add(face);
     Promise.all([fetch(BASE + (V2 ? "home/track2.bin?v=4" : "home/track.bin?v=2")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + (V2 ? "home/matte2.json?v=3" : "home/matte.json?v=1")).then(function (r) { return r.json(); }), fetch(BASE + (V2 ? "home/matte2.bin?v=3" : "home/matte.bin?v=1")).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
-      track = new Float32Array(r[0]); mat = r[1]; if (mat.idx) { IDX = mat.idx; FPS = mat.fps; TOTAL = mat.total; SC = mat.scenes; } blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
+      track = new Float32Array(r[0]); mat = r[1]; if (mat.idx) { IDX = mat.idx; FPS = mat.fps; TOTAL = mat.total; SC = mat.scenes; } blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=4");
     }).catch(function (e) { console.warn("home stage", e); });
   }
   window.__homeStage = function () { return { frame: lastDraw, scene: scene, src: sess && sess.source, keep: keep, matte: shown, runs: Object.keys(runs), vis: Math.round(vis), pan: panX, clear: clear }; };

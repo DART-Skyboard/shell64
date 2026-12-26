@@ -3,7 +3,7 @@
    shared Apps Script bridge. When no session is being published it falls back to the Session Cube's own example session
    and says so. Also watches the Shell 64 activity feed, so other people's calculations reach the stage too.
    Every event is converted to a Shell 64 state by the encoder in ash-radian.js. Fires on window:
-     s64:session  { source: 'live' | 'example', at, w, h, d, path: [{x,y,z,ev}], walls: [{x,y,z,n:[dx,dy,dz],k}] }
+     s64:session  { source: 'live' | 'lastlive' | 'example', at, w, h, d, path: [{x,y,z,ev}], walls: [{x,y,z,n:[dx,dy,dz],k}] }
      s64:others   { n }   calculations made elsewhere since the last look */
 (function () {
   "use strict";
@@ -52,10 +52,22 @@
     if (key !== last) { last = key; window.S64Session = m; window.dispatchEvent(new CustomEvent("s64:session", { detail: m })); }
     return true;
   }
+  /* No live answer: show the most recent real live session (stage/last-live.json, copied from the LEATR live folder),
+     and only if that's missing, the Session Cube's example. */
   function example() {
-    if (last.indexOf("example") === 0) return;
-    fetch((SET.base || "") + "stage/example-session.json").then(function (r) { return r.json(); }).then(function (r) { send(r, "example"); }).catch(function () {});
+    if (last.indexOf("lastlive") === 0 || last.indexOf("example") === 0) return;
+    var base = SET.base || "";
+    fetch(base + "stage/last-live.json?d=" + new Date().toISOString().slice(0, 10)).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (r) { if (!send(r, "lastlive")) throw 0; })
+      .catch(function () { fetch(base + "stage/example-session.json").then(function (r) { return r.json(); }).then(function (r) { send(r, "example"); }).catch(function () {}); });
   }
+  /* the words the stages print for where the session came from */
+  window.S64Source = function (m) {
+    if (!m) return "";
+    if (m.source === "live") return "Live session";
+    if (m.source === "lastlive") { var d = new Date(m.at); return isNaN(d) ? "Last live session" : "Live session, " + d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+    return "Example session";
+  };
   function poll() {
     clearTimeout(timer); timer = setTimeout(poll, POLL + Math.random() * 3000);
     if (document.hidden) return;
