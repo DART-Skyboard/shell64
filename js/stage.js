@@ -1,11 +1,11 @@
 /* Shell 64 stage: the video, and a volume of particles standing inside the glass screen behind her.
-   stage/stage.mp4 is one picture in three strips: the footage (704 rows), her matte (704), and the frame number as ten
-   black or white blocks (16). The shaders read the frame number from the picture itself and look up that frame's camera in
-   stage/track.bin (3x4 matrix per frame, solved from the glass frame), so particles and matte can't drift from the video.
+   stage/stage-hd.mp4 is one picture in three strips: the footage (1920x1088), her matte at half size (960x544), and the frame
+   number as ten black or white blocks (16 rows). The shaders read the frame number from the picture itself and look up that
+   frame in stage/track.bin (camera 3x4, then where the words and the cube stand), so nothing can drift from the video.
    Space: the glass is x -1.82..1.82, y -1..1 (down), z 0 at its side edges; +z goes into the tunnel. */
 (function () {
   "use strict";
-  var F = 999.92, GA = 1.8206, KZ = 0.13816, FPS = 24, FRAMES = 722, VW = 1280, VH = 704, TH = 1424;
+  var F = 1510.01, GA = 1.8206, KZ = 0.13816, FPS = 24, FRAMES = 722, VW = 1920, VH = 1088, TH = 1648, ROW = 20;
   var $ = function (id) { return document.getElementById(id); };
   var cv = $("stage"), vid = $("stage-video"), hotW = $("mode-weight"), hotR = $("mode-reflex");
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches, small = Math.min(innerWidth, innerHeight) < 600;
@@ -17,16 +17,17 @@
   /* ---------- shaders ---------- */
   var POSE = `
 uniform highp sampler2D uVid,uPose;uniform vec4 uView;
-mat4x3 pose(){int f=0;for(int b=0;b<10;b++)if(texelFetch(uVid,ivec2(32+64*b,1416),0).g>.5)f|=1<<b;f=min(f,${FRAMES - 1});
+int frame(){int f=0;for(int b=0;b<10;b++)if(texelFetch(uVid,ivec2(32+64*b,1640),0).g>.5)f|=1<<b;return min(f,${FRAMES - 1});}
+mat4x3 pose(){int f=frame();
   vec4 a=texelFetch(uPose,ivec2(0,f),0),b=texelFetch(uPose,ivec2(1,f),0),c=texelFetch(uPose,ivec2(2,f),0);
   return mat4x3(a.x,b.x,c.x,a.y,b.y,c.y,a.z,b.z,c.z,a.w,b.w,c.w);}
-vec4 project(vec3 q){vec2 px=vec2(640.,352.)*q.z+${F}*q.xy;return vec4((px*uView.xy+uView.zw*q.z)*vec2(1.,-1.),0.,q.z);}
+vec4 project(vec3 q){vec2 px=vec2(960.,544.)*q.z+${F}*q.xy;return vec4((px*uView.xy+uView.zw*q.z)*vec2(1.,-1.),0.,q.z);}
 float glassZ(float x){return ${KZ}*(1.-x*x/${(GA * GA).toFixed(4)});}`;
   var VS = `#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 aA;layout(location=1) in vec4 aCA;layout(location=2) in vec3 aB;layout(location=3) in vec4 aCB;layout(location=4) in vec3 aM;
 ${POSE}
-uniform float uT,uPx,uWalk,uQ,uBurst,uWave,uKeep,uCubeS,uPack,uOut;uniform int uCube;uniform mat3 uSpin;uniform vec3 uAt;uniform vec4 uPtr;uniform vec3 uWaveC;
+uniform float uTS,uT,uPx,uWalk,uQ,uBurst,uWave,uKeep,uCubeS,uPack,uOut;uniform int uCube;uniform mat3 uSpin;uniform vec3 uAt;uniform vec4 uPtr;uniform vec3 uWaveC;
 out vec4 vC;
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 vec3 swirl(vec3 p,float t){return vec3(sin(p.y*3.1+t*1.3)+cos(p.z*2.3-t),sin(p.z*2.7+t*1.1)+cos(p.x*2.9+t*.7),sin(p.x*3.3-t*.9)+cos(p.y*2.1+t*1.2));}
@@ -35,7 +36,8 @@ void main(){
   if(r2>uKeep){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;return;}
   bool cube=gl_VertexID<uCube;
   float m=clamp((uT-aM.y-r*.55)/1.15,0.,1.);m=m*m*(3.-2.*m);
-  float fly=sin(m*3.14159);vec3 p=mix(aA,aB,m);vec4 col=mix(aCA,aCB,m);float glow=1.,size=.75+.6*r;
+  float fly=sin(m*3.14159);vec3 p=mix(aA,aB,m);
+  int late=max(0,frame()-int(max(0.,r-.8)*45.));vec4 lay=texelFetch(uPose,ivec2(3,late),0),cub=texelFetch(uPose,ivec2(4,late),0);vec3 at=cub.xyz+uAt;vec4 col=mix(aCA,aCB,m);float glow=1.,size=.75+.6*r;
   if(cube){
     /* the maze: haze snaps to the grid that the chosen bit width allows */
     if(aM.x<-.5&&uQ>0.){vec3 g=(floor(p*uQ)+.5)/uQ;p=mix(p,g,.85);}
@@ -45,12 +47,12 @@ void main(){
     float w=len*1.25-uWave*2.4;glow+=2.2*exp(-w*w*70.)*step(.001,uWave)*(1.-uWave);
     /* the outer frame is the original file's volume; the maze inside takes up the Shell 64 file's share of it */
     if(aM.x>-.2||aM.x<-.5)p*=uPack;
-    p=uSpin*p*uCubeS+uAt;
+    p=uSpin*p*uCubeS*cub.w+at;
   }else{
-    vec3 c=uAt+(vec3(r,r2,h1(id*.51))-.5)*.5;
+    vec3 c=(at-vec3(lay.xy,0.))/lay.z+(vec3(r,r2,h1(id*.51))-.5)*.5;
     p=mix(p,c,fly*aM.z*.75);p+=swirl(p*1.7+r,uT*.8)*.07*fly;
     if(aM.x<-1.5){p.x=mod(p.x+uT*(.008+.02*r)+1.8,3.6)-1.8;p.y+=.05*sin(uT*.4+r*40.);glow=.4+.6*sin(uT*(.6+r)+r2*30.);}
-    else{p+=vec3(sin(uT*1.1+r*50.),cos(uT*1.3+r2*50.),sin(uT*.9+r*80.)*4.)*.0011;p.z+=glassZ(p.x);glow=.86+.3*sin(uT*1.7+p.x*3.+r*6.);}
+    else{p.xy=p.xy*lay.z*uTS+lay.xy+vec2(-1.66,.11)*lay.z*(1.-uTS);p.z*=lay.z;size*=mix(1.,lay.z,.8);p+=vec3(sin(uT*1.1+r*50.),cos(uT*1.3+r2*50.),sin(uT*.9+r*80.)*4.)*.0011;p.z+=glassZ(p.x);glow=.86+.3*sin(uT*1.7+p.x*3.+r*6.);}
     float w=distance(p,uWaveC)-uWave*3.2;glow+=1.4*exp(-w*w*40.)*step(.001,uWave)*(1.-uWave);
   }
   /* your finger parts them */
@@ -77,8 +79,8 @@ precision highp float;out vec2 vS;void main(){vec2 p=vec2(gl_VertexID&1,gl_Verte
 precision highp float;in vec2 vS;uniform sampler2D uVid,uPart;uniform vec4 uView;uniform vec2 uRes;uniform float uLight;out vec4 o;
 void main(){
   vec2 ndc=vec2(vS.x,1.-vS.y)*2.-1.,px=(ndc-uView.zw)/uView.xy;
-  vec2 uv=clamp(px,vec2(.5),vec2(1279.5,703.5));
-  vec3 bg=texture(uVid,uv/vec2(1280.,${TH}.)).rgb;float m=texture(uVid,(uv+vec2(0.,704.))/vec2(1280.,${TH}.)).g;
+  vec2 uv=clamp(px,vec2(.5),vec2(1919.5,1087.5));
+  vec3 bg=texture(uVid,uv/vec2(1920.,${TH}.)).rgb;float m=texture(uVid,(clamp(uv*.5,vec2(1.),vec2(959.,543.))+vec2(0.,1088.))/vec2(1920.,${TH}.)).g;
   vec4 p=textureLod(uPart,vS,0.);
   vec3 b1=textureLod(uPart,vS,2.6).rgb,b2=textureLod(uPart,vS,4.4).rgb,b3=textureLod(uPart,vS,6.).rgb;
   float back=1.-m,edge=m*(1.-m)*4.;
@@ -86,7 +88,7 @@ void main(){
   c+=(p.rgb+(b1*.5+b2*.55)*(1.-p.a))*back;
   c+=b2*edge*.6+b3*bg*m*2.6*uLight;                       /* light wrapping her outline and falling on her */
   c+=b3*bg*back*1.6*uLight;                                /* and on the concrete */
-  if(px.y>703.)c*=clamp(1.-(px.y-703.)/60.,0.,1.);
+  if(px.y>1087.)c*=clamp(1.-(px.y-1087.)/90.,0.,1.);
   c=mix(c,1.-exp(-c*1.25),smoothstep(.7,1.6,max(c.r,max(c.g,c.b))));
   o=vec4(c,1.);
 }`;
@@ -310,11 +312,11 @@ void main(){
   addEventListener("resize", layout);
   if (window.ResizeObserver) new ResizeObserver(layout).observe(cv);
   function frameNo() { return Math.max(0, Math.min(FRAMES - 1, Math.floor((vid.currentTime || 0) * FPS + .02))); }
-  function toPx(f, x, y, z) { var o = f * 12, p = pose, X = p[o] * x + p[o + 1] * y + p[o + 2] * z + p[o + 3], Y = p[o + 4] * x + p[o + 5] * y + p[o + 6] * z + p[o + 7], Z = p[o + 8] * x + p[o + 9] * y + p[o + 10] * z + p[o + 11]; return [640 + F * X / Z, 352 + F * Y / Z]; }
+  function toPx(f, x, y, z) { var o = f * ROW, p = pose, X = p[o] * x + p[o + 1] * y + p[o + 2] * z + p[o + 3], Y = p[o + 4] * x + p[o + 5] * y + p[o + 6] * z + p[o + 7], Z = p[o + 8] * x + p[o + 9] * y + p[o + 10] * z + p[o + 11]; return [960 + F * X / Z, 544 + F * Y / Z]; }
   var gz = function (x) { return KZ * (1 - x * x / GA / GA); };
   /* pointer -> glass, by intersecting the line of sight with the screen */
   function toGlass(f, sx, sy) {
-    var o = f * 12, p = pose, a = (sx / scale + ox - 640) / F, b = (sy / scale - 352) / F, i, z = .07, C = [], D = [];
+    var o = f * ROW, p = pose, a = (sx / scale + ox - 960) / F, b = (sy / scale - 544) / F, i, z = .07, C = [], D = [];
     for (i = 0; i < 3; i++) { C[i] = -(p[o + i] * p[o + 3] + p[o + 4 + i] * p[o + 7] + p[o + 8 + i] * p[o + 11]); D[i] = p[o + i] * a + p[o + 4 + i] * b + p[o + 8 + i]; }
     var k = (z - C[2]) / D[2]; return [C[0] + D[0] * k, C[1] + D[1] * k];
   }
@@ -344,7 +346,8 @@ void main(){
     if (!got) return;
     T += still ? dt * .15 : dt; show = Math.min(1, show + dt / 1.4);
     /* keep her and the left half of the glass in view when the window is narrower than the picture */
-    var f = got && vid.readyState >= 2 ? frameNo() : 0, spare = Math.max(0, VW - cw / scale), want = spare ? toPx(f, -1.76, 0, 0)[0] - 8 : 0;
+    var f = got && vid.readyState >= 2 ? frameNo() : 0, spare = Math.max(0, VW - cw / scale), lx = f * ROW + 12, sd = pose[lx + 3], want = 0;
+    if (spare) want = (toPx(f, -1.76, 0, 0)[0] - 12) * (1 - sd) + (toPx(f, -1.66 * pose[lx + 2] + pose[lx], 0, .07)[0] - (VW - spare) * .3) * sd;
     ox = Math.max(0, Math.min(spare, want));
     view4 = [2 * scale / cw, 2 * scale / ch, -1 - 2 * ox * scale / cw, -1];
     [[hotW, 1.2275, 1.487], [hotR, 1.4985, 1.7145]].forEach(function (h) {
@@ -361,13 +364,13 @@ void main(){
       var i = Math.min(sess.path.length - 1, walk | 0);
       if (T > tickAt) { while (i > ticked && i >= 0 && !sess.path[i].ev.length) i--; if (i > ticked && i >= 0) { ticked = i; tickAt = T + 3.1; ticker(i); } }
     }
-    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), at = wide ? [.1, .02, 1.0] : [-.05, -.02, 1.05];
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), at = [pose[lx + 4], pose[lx + 5], pose[lx + 6]];
     /* particles into their own picture */
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     common(PP); var U = PP.u;
     gl.uniform1f(U.uT, T); gl.uniform1f(U.uPx, scale * dpr / Math.sqrt(keep)); gl.uniform1f(U.uWalk, walk); gl.uniform1f(U.uQ, qNow > 60 ? 0 : qNow); gl.uniform1f(U.uBurst, burst * .8); gl.uniform1f(U.uWave, wave);
-    gl.uniform1f(U.uKeep, keep); gl.uniform1f(U.uCubeS, (wide ? 1.3 : 1.12) * (1 - .12 * burst)); gl.uniform1f(U.uOut, show); gl.uniform1f(U.uPack, pack); gl.uniform1i(U.uCube, NC); gl.uniform3fv(U.uAt, at); gl.uniform3f(U.uWaveC, at[0], at[1], at[2]);
+    gl.uniform1f(U.uKeep, keep); gl.uniform1f(U.uCubeS, (wide ? 1.3 : 1.12) * (1 - .12 * burst)); gl.uniform1f(U.uOut, show); gl.uniform1f(U.uPack, pack); gl.uniform1i(U.uCube, NC); gl.uniform3f(U.uAt, 0, 0, 0); gl.uniform1f(U.uTS, wide ? 1 : 1 - .1 * sd); gl.uniform3f(U.uWaveC, at[0], at[1], at[2]);
     gl.uniform4f(U.uPtr, ptr.x, ptr.y, ptr.on, 0); gl.uniformMatrix3fv(U.uSpin, false, [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
     gl.bindVertexArray(va); gl.drawArrays(gl.POINTS, 0, N);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); common(QP); gl.uniform1i(QP.u.uTex, 3); gl.uniform4fv(QP.u.uRect, RECT); gl.bindVertexArray(qv); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 18);
@@ -381,10 +384,10 @@ void main(){
   document.addEventListener("visibilitychange", function () { last = performance.now(); if (!document.hidden && !still && vid.paused) vid.play().catch(function () {}); kick(); });
   cv.addEventListener("webglcontextlost", function () { cancelAnimationFrame(run); run = 1; fail("context lost"); });
 
-  var img = new Image(); img.onload = function () { if (!got) upload(img); }; img.src = "stage/poster.jpg";
-  Promise.all([fetch("stage/track.bin").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), document.fonts ? document.fonts.load("600 40px " + FONT).catch(function () {}) : 0]).then(function (r) {
+  var img = new Image(); img.onload = function () { if (!got) upload(img); }; img.src = "stage/poster-hd.jpg";
+  Promise.all([fetch("stage/track.bin?v=3").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), document.fonts ? document.fonts.load("600 40px " + FONT).catch(function () {}) : 0]).then(function (r) {
     pose = new Float32Array(r[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tPose);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 3, FRAMES, 0, gl.RGBA, gl.FLOAT, pose);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 5, FRAMES, 0, gl.RGBA, gl.FLOAT, pose);
     paintButtons(); layout(); draw(.25); kick();
     if (still) { vid.preload = "none"; vid.removeAttribute("autoplay"); vid.pause(); } else vid.play().catch(function () {});
   }).catch(fail);
