@@ -57,7 +57,7 @@ void main(){vec2 c=(uRect.xy+uRect.zw)*.5,h=(uRect.zw-uRect.xy)*.5,q=abs(vU-c)-h
   float aa=fwidth(d),in_=smoothstep(aa,-aa,d),line=smoothstep(.014,.0,abs(d)),halo=exp(-abs(d)*26.)*.34;
   float run=.55+.45*sin(atan(vU.y-c.y,vU.x-c.x)*2.-uT*.9),sheen=smoothstep(.5,0.,abs((vU.x-c.x)*.8+(vU.y-c.y)+1.6*sin(uT*.23)))*.05;
   vec3 e=mix(vec3(.24,.55,1.),vec3(.7,.92,1.),run);float a=in_*uTint;
-  o=vec4(vec3(.015,.04,.09)*a+e*(line*(.35+.5*run)+halo*(.4+.6*run))+vec3(.4,.7,1.)*sheen*in_,a+line*.35);}`;
+  o=vec4(vec3(.02,.06,.12)*a+e*(line*(.3+.4*run)+halo*(.22+.34*run))+vec3(.4,.7,1.)*sheen*in_,a+line*.25);}`;
   var CVS = `#version 300 es
 precision highp float;out vec2 vS;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;vS=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
   var CFS = `#version 300 es
@@ -213,7 +213,7 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     else { spin = [cy, st * sn, -ct * sn, 0, ct, st, sn, -st * cy, ct * cy]; at = s === 1 ? [.05, -.05, -.45] : [.83, -.06, -.6]; fig = s === 1 ? 1 : .62; if (s === 1) { var lt = .2; spin = [cy, sn * lt * .9, -sn, 0, 1, lt, sn, -cy * lt, cy]; } }
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     function com(P) { gl.useProgram(P.p); gl.uniformMatrix4x3fv(P.uM, false, M); gl.uniform4fv(P.uCam, cam); gl.uniform4fv(P.uView, V); gl.uniform1f(P.uS, S); gl.uniform1f(P.uT, T); }
-    com(GP); gl.bindVertexArray(qv); (s === 2 ? [[-1.08, 1.07, 1.1, 1.52]].concat(front ? [[-asp, -1, asp, 1.0]] : []) : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 3 ? .88 : .7); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
+    com(GP); gl.bindVertexArray(qv); (s === 2 ? (front ? [[-asp, -1, asp, 1.0]] : []) : [[-asp, -1, asp, 1]]).forEach(function (r) { gl.uniform4fv(GP.uRect, r); gl.uniform1f(GP.uTint, s === 3 ? .4 : .3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); });
     com(PP); gl.uniform1f(PP.uPx, sc * dpr); gl.uniform1f(PP.uWalk, walk); gl.uniform1f(PP.uKeep, keep); gl.uniform1f(PP.uBurst, burst); gl.uniform1f(PP.uFig, fig); gl.uniform1i(PP.uN, NF); gl.uniformMatrix3fv(PP.uSpin, false, spin); gl.uniform3fv(PP.uAt, at); gl.uniform3fv(PP.uLag, d); gl.uniform4f(PP.uPtr, ptr.x, ptr.y, ptr.on, 0); gl.uniform1f(PP.uSolid, solid);
     gl.bindVertexArray(va); gl.drawArrays(gl.POINTS, 0, N); gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tP); gl.generateMipmap(gl.TEXTURE_2D);
@@ -238,7 +238,7 @@ void main(){vec2 px=((vec2(vS.x,1.-vS.y)*2.-1.)-uView.zw)/uView.xy;float m=smoot
     /* the page's own live cube already reads this feed every 30 s, so this one asks far less often */
     window.S64_FEED = window.S64_FEED || { gas: "https://script.google.com/macros/s/AKfycbyzkQxLR5miUXP6oDw-1AR1GIjgpzlw9iLw0gO_ZTeLfL849LWbNX7WVz_kf7yLWBKA_w/exec", poll: 120000, base: BASE, quiet: true };
     var face = new FontFace("S64 Sans", "url(" + BASE + "fonts/instrument-sans.woff2)", { weight: "400 700" }); document.fonts.add(face);
-    Promise.all([fetch(BASE + "home/track.bin?v=1").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + "home/matte.json?v=1").then(function (r) { return r.json(); }), fetch(BASE + "home/matte.bin?v=1").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
+    Promise.all([fetch(BASE + "home/track.bin?v=2").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), fetch(BASE + "home/matte.json?v=1").then(function (r) { return r.json(); }), fetch(BASE + "home/matte.bin?v=1").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), face.load().catch(function () {}), script("js/ash-radian.js")]).then(function (r) {
       track = new Float32Array(r[0]); mat = r[1]; blob = new Uint8Array(r[2]); start(); return script("js/session-feed.js?v=3");
     }).catch(function (e) { console.warn("home stage", e); });
   }
