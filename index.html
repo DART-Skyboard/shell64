@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05070a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,44 +12,38 @@
   <link rel="icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch.png">
-  <link rel="stylesheet" href="css/shell.css">
-  <style>
-    html, body { background: #05070a; }
-    #boot {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: grid;
-      place-items: center;
-      background:
-        radial-gradient(460px 380px at 50% 46%, rgba(42, 110, 112, 0.42), transparent 64%),
-        radial-gradient(320px 240px at 50% 62%, rgba(122, 78, 40, 0.28), transparent 70%),
-        linear-gradient(180deg, #05070a 0%, #10151b 52%, #07090c 100%);
-    }
-    #boot img { width: 168px; height: 168px; border-radius: 36px; }
-  </style>
+  <link rel="stylesheet" href="css/shell.css?v=2">
+  <link rel="preload" href="stage/poster.jpg" as="image">
+  <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
+  <!-- The picture: footage, tracked screen and particles (js/stage.js) -->
+  <div id="scene">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <video id="stage-video" src="stage/stage.mp4" muted loop playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1"></video>
+    <header class="top">
+      <img src="icons/icon-192.png" alt="">
+      <div><h1>SHELL 64</h1><p>Weight storage, and reflex variable state instead of a weight matrix.</p></div>
+    </header>
+    <button type="button" id="mode-weight" class="hot" aria-pressed="true"><span>Weights</span></button>
+    <button type="button" id="mode-reflex" class="hot" aria-pressed="false"><span>Reflex</span></button>
+  </div>
   <div id="boot" aria-hidden="true"><img src="icons/splash-512.png" alt=""></div>
-  <header class="top">
-    <img src="icons/icon-192.png" alt="">
-    <div>
-      <h1>SHELL 64</h1>
-      <p>Weight storage, and reflex variable state instead of a weight matrix.</p>
+
+  <main id="dock">
+    <div class="bar">
+      <div class="modes" role="group" aria-label="Calculator">
+        <button type="button" data-mode="weight" class="active">Weights</button>
+        <button type="button" data-mode="reflex">Reflex</button>
+      </div>
+      <button type="button" id="dock-toggle" aria-expanded="true" aria-controls="dock-body">Hide controls</button>
     </div>
-    <div class="modes">
-      <button type="button" id="mode-weight" class="active">Weights</button>
-      <button type="button" id="mode-reflex">Reflex</button>
-    </div>
-  </header>
-  <main>
-    <section id="weight" class="panel">
-      <h2>Quantized model storage</h2>
-      <p class="lede">Estimates the memory of a quantized model: parameter payload, group scales, zero points, extra group metadata, and overhead. Compared with a dense baseline. Activations and optimizer state are not included.</p>
-      <div class="grid">
-        <label><span>Model parameters</span><input id="w-params" type="number" min="1" step="1" value="7000000000"></label>
-        <label><span>Quantized bits</span><input id="w-qbits" type="number" min="1" max="64" step="1" value="4"></label>
-        <label><span>Baseline precision</span>
+    <div id="dock-body">
+      <section id="weight">
+        <div class="fields">
+          <label><span>Model parameters</span><input id="w-params" type="number" min="1" step="1" value="7000000000"></label>
+          <label><span>Quantized bits</span><input id="w-qbits" type="number" min="1" max="64" step="1" value="4"></label>
+          <label><span>Baseline precision</span>
           <select id="w-base">
             <option value="FP64">FP64 — 64 bit</option>
             <option value="FP32" selected>FP32 — 32 bit</option>
@@ -58,33 +52,64 @@
             <option value="INT8">INT8 — 8 bit</option>
           </select>
         </label>
-        <label><span>Group size</span><input id="w-group" type="number" min="0" step="1" value="128"></label>
-        <label><span>Scale bits / group</span><input id="w-scale" type="number" min="0" step="1" value="16"></label>
-        <label><span>Zero-point bits / group</span><input id="w-zp" type="number" min="0" step="1" value="4"></label>
-        <label><span>Extra group metadata</span><input id="w-extra" type="number" min="0" step="1" value="0"></label>
-        <label><span>Model overhead (MiB)</span><input id="w-over" type="number" min="0" step="1" value="0"></label>
-      </div>
-      <div class="presets">
+          <label><span>Group size</span><input id="w-group" type="number" min="0" step="1" value="128"></label>
+        </div>
+        <div class="row">
+          <div class="presets">
         <button type="button" data-preset="7000000000:4">7B INT4</button>
         <button type="button" data-preset="7000000000:8">7B INT8</button>
         <button type="button" data-preset="13000000000:4">13B INT4</button>
         <button type="button" data-preset="70000000000:4">70B INT4</button>
       </div>
+          <button type="button" class="more" data-sheet="weight-sheet">Full breakdown</button>
+        </div>
+      </section>
+      <section id="reflex" hidden>
+        <div class="fields">
+          <label class="wide"><span>Statement or prompt</span><textarea id="r-text">1+1=</textarea></label>
+          <label><span>Emotion</span><select id="r-emotion"></select></label>
+          <label><span>Buoyancy shell</span>
+          <select id="r-shell">
+            <option value="">None</option>
+            <option value="AERO">Aerospace</option>
+            <option value="MAR">Maritime</option>
+            <option value="GEO">Geological</option>
+          </select>
+        </label>
+        </div>
+        <div class="row">
+          <button type="button" class="primary" id="r-run">Encode</button>
+          <button type="button" class="more" data-sheet="reflex-sheet">Full breakdown</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="weight-sheet" class="sheet" aria-labelledby="ws-h">
+    <div class="sheet-head"><h2 id="ws-h">Quantized model storage</h2><button type="button" data-close>Close</button></div>
+    <div class="sheet-body">
+      <p class="lede">Estimates the memory of a quantized model: parameter payload, group scales, zero points, extra group metadata, and overhead. Compared with a dense baseline. Activations and optimizer state are not included.</p>
       <div class="stats">
         <div class="stat"><span>Quantized model size</span><b id="s-quant"></b></div>
         <div class="stat"><span>Dense baseline size</span><b id="s-dense"></b></div>
         <div class="stat"><span>Compression ratio</span><b id="s-ratio"></b></div>
         <div class="stat"><span>Memory saved</span><b id="s-saved"></b></div>
       </div>
-      <table>
+      <div class="grid">
+        <label><span>Scale bits / group</span><input id="w-scale" type="number" min="0" step="1" value="16"></label>
+        <label><span>Zero-point bits / group</span><input id="w-zp" type="number" min="0" step="1" value="4"></label>
+        <label><span>Extra group metadata</span><input id="w-extra" type="number" min="0" step="1" value="0"></label>
+        <label><span>Model overhead (MiB)</span><input id="w-over" type="number" min="0" step="1" value="0"></label>
+      </div>
+      <div class="scroll"><table>
         <thead>
           <tr><th>Component</th><th>Count</th><th>Bits each</th><th>Total bits</th><th>Storage</th></tr>
         </thead>
         <tbody id="w-rows"></tbody>
-      </table>
+      </table></div>
       <p class="note">Effective bits / parameter <span id="s-eff"></span> · metadata share <span id="s-meta"></span>. Set group size to 0 to drop scales and zero points.</p>
       <p class="formula" id="w-formula"></p>
-      <h2 style="margin-top: 22px">Shell 64 index</h2>
+      <h2>Shell 64 index</h2>
       <p class="lede">Same points as the decimal index, at half the size. The angle is stored in that index, not in a second file.</p>
       <div class="grid">
         <label><span>Working precision (decimal places)</span>
@@ -103,40 +128,28 @@
         <div class="stat"><span>Share of the decimal index</span><b id="c-ratio"></b></div>
         <div class="stat"><span>Angles inside the index</span><b id="c-collected"></b></div>
       </div>
-      <table>
+      <div class="scroll"><table>
         <thead><tr><th>Store</th><th>Bits</th><th>Size</th><th>Angles included</th></tr></thead>
         <tbody id="c-rows"></tbody>
-      </table>
-    </section>
-
-    <section id="reflex" class="panel" hidden>
-      <h2>Reflex variable state</h2>
+      </table></div>
+    
+      <p class="note" id="leatr-note">Live on the LEATR network: each calculation sends an anonymous signal (operation name and numbers, never your text) that lights up the Shell 64 node in Autumn's real-time scene.</p>
+    </div>
+  </dialog>
+  <dialog id="reflex-sheet" class="sheet" aria-labelledby="rs-h">
+    <div class="sheet-head"><h2 id="rs-h">Reflex variable state</h2><button type="button" data-close>Close</button></div>
+    <div class="sheet-body">
       <p class="lede">Same job as a weight table, written as Tool Radian states. Each data point is a readable token — tool, kind, and an angle inside ±45° — not a decimal in a matrix. This uses the Shell 64 encoder from the LEATR model.</p>
-      <div class="grid">
-        <label style="grid-column: span 2"><span>Statement or prompt</span><textarea id="r-text">1+1=</textarea></label>
-        <label><span>Emotion</span><select id="r-emotion"></select></label>
-        <label><span>Buoyancy shell</span>
-          <select id="r-shell">
-            <option value="">None</option>
-            <option value="AERO">Aerospace</option>
-            <option value="MAR">Maritime</option>
-            <option value="GEO">Geological</option>
-          </select>
-        </label>
-      </div>
-      <div class="actions">
-        <button type="button" class="primary" id="r-run">Encode</button>
-      </div>
       <div class="stats">
         <div class="stat" style="grid-column: span 2"><span>Field</span><b id="r-field"></b></div>
         <div class="stat" style="grid-column: span 2"><span>Response</span><b id="r-response"></b></div>
       </div>
-      <table>
+      <div class="scroll"><table>
         <thead>
           <tr><th>Data point</th><th>State</th><th>Tool</th><th>Angle</th><th>Kind</th></tr>
         </thead>
         <tbody id="r-rows"></tbody>
-      </table>
+      </table></div>
       <p class="formula" id="r-analysis"></p>
       <div class="grid" style="margin-top: 16px">
         <label><span>Decode a state</span><input id="r-state" value="md-0.1" autocomplete="off"></label>
@@ -144,17 +157,17 @@
       </div>
       <p class="note" id="r-decode"></p>
       <p class="note">Tools: Maze m, Puzzle p, Envelope e, Hammer h, Stick s, Knife k, Scissors r. Kinds: d− data, d+ can build, db both, d neutral. A field (f) is the mean of its members. The angle cannot pass ±45°, one eighth of a diameter.</p>
-    </section>
-    <p class="note" id="leatr-note">Live on the LEATR network: each calculation sends an anonymous signal (operation name and numbers, never your text) that lights up the Shell 64 node in Autumn's real-time scene.</p>
-  </main>
+    
+    </div>
+  </dialog>
+  <p id="say" class="sr" role="status"></p>
+
   <script src="js/ash-radian.js"></script>
   <script src="js/leatr-beacon.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/stage.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
+  <script src="js/session-feed.js?v=2"></script>
   <script>
-    window.addEventListener("load", function () {
-      var boot = document.getElementById("boot");
-      if (boot) boot.remove();
-    });
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   </script>
 </body>

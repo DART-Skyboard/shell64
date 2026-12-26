@@ -5,9 +5,21 @@
   function show(mode) {
     $("weight").hidden = mode !== "weight";
     $("reflex").hidden = mode !== "reflex";
-    $("mode-weight").classList.toggle("active", mode === "weight");
-    $("mode-reflex").classList.toggle("active", mode === "reflex");
+    $("mode-weight").setAttribute("aria-pressed", String(mode === "weight"));
+    $("mode-reflex").setAttribute("aria-pressed", String(mode === "reflex"));
+    document.querySelectorAll("[data-mode]").forEach((b) => { b.classList.toggle("active", b.dataset.mode === mode); b.setAttribute("aria-pressed", String(b.dataset.mode === mode)); });
+    if (views[mode]) stage(Object.assign({}, views[mode], { op: "mode", user: booted }));
   }
+
+  // What the stage shows (js/stage.js): the latest result of each calculator. Stays on this page.
+  const views = {};
+  function stage(v) { window.dispatchEvent(new CustomEvent("s64:view", { detail: v })); }
+  function setView(v) {
+    views[v.mode] = v;
+    const showing = $(v.mode).hidden === false;
+    if (showing) stage(Object.assign({ user: booted }, v));
+  }
+  document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => show(b.dataset.mode)));
   $("mode-weight").addEventListener("click", () => show("weight"));
   $("mode-reflex").addEventListener("click", () => show("reflex"));
 
@@ -18,6 +30,10 @@
     if (!booted) return; // the page's own first render is not a user calculation
     try { window.dispatchEvent(new CustomEvent("shell64:calc", { detail: { op: op, mode: mode, stats: stats || {}, ts: Date.now() } })); } catch (e) {}
   }
+
+  // Spoken result for screen readers, once typing settles.
+  let sayTimer = 0;
+  function say(text) { if (!booted) return; clearTimeout(sayTimer); sayTimer = setTimeout(() => { $("say").textContent = text; }, 700); }
 
   const BASE = { FP64: 64, FP32: 32, FP16: 16, BF16: 16, INT8: 8 };
 
@@ -92,6 +108,10 @@
     const gTerm = group > 0 ? "groups × (" + scale + " scale + " + zp + " zero-point + " + extra + " extra)" : "0";
     $("w-formula").textContent = "Total bits = parameters × " + qBits + " + " + gTerm + " + overhead. Groups = " + bitsLabel(groups) + ".";
     const shellBytes = convert(params);
+    setView({ mode: "weight", op: weight.op || "weight", bits: qBits, quant: formatBytes(total / 8), dense: formatBytes(dense / 8), base: $("w-base").value,
+      ratio: ratio >= 1000 ? Math.round(ratio) + "×" : ratio.toFixed(2) + "×", saved: saved.toFixed(1) + "%", share: dense > 0 ? total / dense : 0,
+      shell: $("c-shell").textContent, shellShare: dense > 0 ? shellBytes * 8 / dense : 0 });
+    say($("s-quant").textContent + ", " + $("s-ratio").textContent + " smaller");
     emit(weight.op || "weight", "weight", { params: params, qbits: qBits, baseBits: baseBits, group: group,
       quantBytes: Math.round(total / 8), denseBytes: Math.round(dense / 8), ratio: Number(ratio.toFixed(4)),
       precision: Number($("c-prec").value) || 1, shellBytes: shellBytes });
@@ -191,6 +211,9 @@
     $("r-field").textContent = result.encoded.field || "—";
     $("r-analysis").textContent = result.analysis.join("\n");
     $("r-response").textContent = result.response;
+    setView({ mode: "reflex", op: "reflex", field: result.encoded.field || "—", answer: result.answer,
+      tokens: result.encoded.tokens.map((t) => { const d = R.decode(t.state); return { ch: t.ch, state: t.state, tool: d ? d.tool : "", deg: d ? d.degrees : 0 }; }) });
+    say(result.response);
     emit("reflex", "reflex", { tokens: result.encoded.tokens.length,
       emotion: $("r-emotion").value === "neutral" ? undefined : $("r-emotion").value, shell: $("r-shell").value || undefined });
   }
@@ -205,9 +228,21 @@
 
   $("r-run").addEventListener("click", reflex);
   $("r-text").addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) reflex();
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); reflex(); }
   });
   $("r-decode-btn").addEventListener("click", decodeState);
   reflex();
   booted = true;
+
+  document.querySelectorAll("[data-sheet]").forEach((b) => b.addEventListener("click", () => $(b.dataset.sheet).showModal()));
+  document.querySelectorAll("dialog").forEach((d) => {
+    d.querySelector("[data-close]").addEventListener("click", () => d.close());
+    d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  });
+  $("dock-toggle").addEventListener("click", () => {
+    const open = document.body.classList.toggle("bare") === false;
+    $("dock-toggle").setAttribute("aria-expanded", String(open));
+    $("dock-toggle").textContent = open ? "Hide controls" : "Show controls";
+  });
+  setTimeout(() => document.documentElement.classList.add("ready"), 9000);
 })();
