@@ -252,7 +252,7 @@ void main(){
   window.addEventListener("s64:session", function (e) { buildCube(e.detail); wave = .001; waveOn = 1; });
   window.addEventListener("s64:others", function () { burst = Math.max(burst, .35); wave = .001; waveOn = 1; });
 
-  function brief(t) { if (t.length <= 20) return t; t = t.slice(0, 21); return t.slice(0, Math.max(8, t.lastIndexOf(" "))); }
+  function brief(t) { if (t.length <= 20) return t; t = t.slice(0, 21); return t.slice(0, Math.max(8, t.lastIndexOf(" "))).replace(/ (and|or|of|the)$/, ""); }
   function ticker(i) {
     var n = sess.path[i], e = n.ev[n.ev.length - 1], k = wide ? 1 : 1.4, x = LX, y = wide ? .675 : .74;
     var h = .092 * k, sw = (tx.font = "600 100px " + FONT, tx.letterSpacing = "0px", tx.measureText(e.state).width / 100 * h) + .06;
