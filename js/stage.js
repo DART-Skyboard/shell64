@@ -37,7 +37,7 @@ void main(){
   bool cube=gl_VertexID<uCube;
   float m=clamp((uT-aM.y-r*.55)/1.15,0.,1.);m=m*m*(3.-2.*m);
   float fly=sin(m*3.14159);vec3 p=mix(aA,aB,m);
-  int late=max(0,frame()-int(max(0.,r-.8)*45.));vec4 lay=texelFetch(uPose,ivec2(3,late),0),cub=texelFetch(uPose,ivec2(4,late),0);vec3 at=cub.xyz+uAt;vec4 col=mix(aCA,aCB,m);float glow=1.,size=.75+.6*r;
+  int now=frame();float sd=texelFetch(uPose,ivec2(3,now),0).w;int late=max(0,now-int(max(0.,r-.8)*180.*sd*(1.-sd)));vec4 lay=texelFetch(uPose,ivec2(3,late),0),cub=texelFetch(uPose,ivec2(4,late),0);vec3 at=cub.xyz+uAt;vec4 col=mix(aCA,aCB,m);float glow=1.,size=.75+.6*r;
   if(cube){
     /* the maze: haze snaps to the grid that the chosen bit width allows */
     if(aM.x<-.5&&uQ>0.){vec3 g=(floor(p*uQ)+.5)/uQ;p=mix(p,g,.85);}
@@ -385,7 +385,7 @@ void main(){
   cv.addEventListener("webglcontextlost", function () { cancelAnimationFrame(run); run = 1; fail("context lost"); });
 
   var img = new Image(); img.onload = function () { if (!got) upload(img); }; img.src = "stage/poster-hd.jpg";
-  Promise.all([fetch("stage/track.bin?v=3").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), document.fonts ? document.fonts.load("600 40px " + FONT).catch(function () {}) : 0]).then(function (r) {
+  Promise.all([fetch("stage/track.bin?v=4").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }), document.fonts ? document.fonts.load("600 40px " + FONT).catch(function () {}) : 0]).then(function (r) {
     pose = new Float32Array(r[0]); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tPose);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 5, FRAMES, 0, gl.RGBA, gl.FLOAT, pose);
     paintButtons(); layout(); draw(.25); kick();
