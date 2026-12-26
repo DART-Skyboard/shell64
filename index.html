@@ -12,7 +12,7 @@
   <link rel="icon" href="favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch.png">
-  <link rel="stylesheet" href="css/shell.css?v=2">
+  <link rel="stylesheet" href="css/shell.css?v=5">
   <link rel="preload" href="stage/poster.jpg" as="image">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -41,25 +41,28 @@
     <div id="dock-body">
       <section id="weight">
         <div class="fields">
-          <label><span>Model parameters</span><input id="w-params" type="number" min="1" step="1" value="7000000000"></label>
-          <label><span>Quantized bits</span><input id="w-qbits" type="number" min="1" max="64" step="1" value="4"></label>
-          <label><span>Baseline precision</span>
-          <select id="w-base">
-            <option value="FP64">FP64 — 64 bit</option>
-            <option value="FP32" selected>FP32 — 32 bit</option>
-            <option value="FP16">FP16 — 16 bit</option>
-            <option value="BF16">BF16 — 16 bit</option>
-            <option value="INT8">INT8 — 8 bit</option>
-          </select>
-        </label>
-          <label><span>Group size</span><input id="w-group" type="number" min="0" step="1" value="128"></label>
+          <label><span>Model size (parameters)</span><input id="w-params" type="number" min="1" step="1" value="7000000000"></label>
+          <label><span>Weight format you download</span>
+            <select id="f-type">
+              <option value="bf16" selected>BF16, most open models</option>
+              <option value="mx4">MXFP4, 4 bit</option>
+              <option value="f32">FP32, full precision</option>
+              <option value="ergo">Ergo mix (MXFP4, BF16, FP32)</option>
+            </select>
+          </label>
+          <label><span>Weight file size (GB)</span><input id="f-size" type="number" min="0" step="any" inputmode="decimal"></label>
         </div>
+        <dl class="result">
+          <div><dt>Weight file</dt><dd data-r="src"></dd></div>
+          <div><dt>Shell 64 file</dt><dd data-r="out" class="gold"></dd></div>
+          <div><dt>Difference</dt><dd data-r="by"></dd></div>
+        </dl>
         <div class="row">
-          <div class="presets">
-        <button type="button" data-preset="7000000000:4">7B INT4</button>
-        <button type="button" data-preset="7000000000:8">7B INT8</button>
-        <button type="button" data-preset="13000000000:4">13B INT4</button>
-        <button type="button" data-preset="70000000000:4">70B INT4</button>
+          <div class="presets" role="group" aria-label="Example models">
+        <button type="button" data-file="7000000000:bf16">7B</button>
+        <button type="button" data-file="13000000000:bf16">13B</button>
+        <button type="button" data-file="70000000000:bf16">70B</button>
+        <button type="button" data-file="1105230000000:ergo">Ergo</button>
       </div>
           <button type="button" class="more" data-sheet="weight-sheet">Full breakdown</button>
         </div>
@@ -86,9 +89,35 @@
   </main>
 
   <dialog id="weight-sheet" class="sheet" aria-labelledby="ws-h">
-    <div class="sheet-head"><h2 id="ws-h">Quantized model storage</h2><button type="button" data-close>Close</button></div>
+    <div class="sheet-head"><h2 id="ws-h">Weight file and Shell 64 file</h2><button type="button" data-close>Close</button></div>
     <div class="sheet-body">
+      <p class="lede">The file you would download to run the model, next to the same weights converted to the Shell 64 condensed index (.s64c). Every weight decodes back to the exact same value.</p>
+      <div class="stats">
+        <div class="stat"><span>Weight file</span><b id="f-src"></b></div>
+        <div class="stat"><span>Shell 64 file</span><b id="f-out" class="gold"></b></div>
+        <div class="stat"><span>Difference</span><b id="f-diff"></b></div>
+        <div class="stat"><span>Share of the original</span><b id="f-share"></b></div>
+        <div class="stat"><span>Bits per weight</span><b id="f-bits"></b></div>
+        <div class="stat"><span>Distinct states</span><b id="f-states"></b></div>
+        <div class="stat"><span>Likely range</span><b id="f-range"></b></div>
+        <div class="stat"><span>Download time at 100 Mbps</span><b id="f-time"></b></div>
+      </div>
+      <p class="note" id="f-why"></p>
+      <h2>How each format converts</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Weight format</th><th>Original bits</th><th>Shell 64 bits</th><th>Shell 64 / original</th><th>Measured on</th></tr></thead>
+        <tbody id="f-rows"></tbody>
+      </table></div>
+      <p class="note">Shell 64 stores each distinct state once, then records where it recurs. Formats that repeat values shrink. FP32 weights are almost all different from each other, so the index comes out slightly larger. These figures come from converting Amazon's Ergo model; your model will land near them, not exactly on them. The only way to know the exact size is to <a href="https://github.com/DART-Skyboard/shell64/tree/main/tools/transmute">run the converter</a>. It reads BF16, FP32 and MXFP4 safetensors. LEATR reads the converted file; other model runners need Shell 64 support first.</p>
+
+      <h2>Quantized model storage</h2>
       <p class="lede">Estimates the memory of a quantized model: parameter payload, group scales, zero points, extra group metadata, and overhead. Compared with a dense baseline. Activations and optimizer state are not included.</p>
+      <div class="presets inset">
+        <button type="button" data-preset="7000000000:4">7B INT4</button>
+        <button type="button" data-preset="7000000000:8">7B INT8</button>
+        <button type="button" data-preset="13000000000:4">13B INT4</button>
+        <button type="button" data-preset="70000000000:4">70B INT4</button>
+      </div>
       <div class="stats">
         <div class="stat"><span>Quantized model size</span><b id="s-quant"></b></div>
         <div class="stat"><span>Dense baseline size</span><b id="s-dense"></b></div>
@@ -96,6 +125,17 @@
         <div class="stat"><span>Memory saved</span><b id="s-saved"></b></div>
       </div>
       <div class="grid">
+        <label><span>Quantized bits</span><input id="w-qbits" type="number" min="1" max="64" step="1" value="4"></label>
+        <label><span>Baseline precision</span>
+          <select id="w-base">
+            <option value="FP64">FP64 — 64 bit</option>
+            <option value="FP32" selected>FP32 — 32 bit</option>
+            <option value="FP16">FP16 — 16 bit</option>
+            <option value="BF16">BF16 — 16 bit</option>
+            <option value="INT8">INT8 — 8 bit</option>
+          </select>
+        </label>
+        <label><span>Group size</span><input id="w-group" type="number" min="0" step="1" value="128"></label>
         <label><span>Scale bits / group</span><input id="w-scale" type="number" min="0" step="1" value="16"></label>
         <label><span>Zero-point bits / group</span><input id="w-zp" type="number" min="0" step="1" value="4"></label>
         <label><span>Extra group metadata</span><input id="w-extra" type="number" min="0" step="1" value="0"></label>
@@ -109,8 +149,8 @@
       </table></div>
       <p class="note">Effective bits / parameter <span id="s-eff"></span> · metadata share <span id="s-meta"></span>. Set group size to 0 to drop scales and zero points.</p>
       <p class="formula" id="w-formula"></p>
-      <h2>Shell 64 index</h2>
-      <p class="lede">Same points as the decimal index, at half the size. The angle is stored in that index, not in a second file.</p>
+      <h2>Fixed-width Shell 64 index</h2>
+      <p class="lede">The plain index (.s64) keeps one state for every weight, all the same width, so any weight can be reached directly. More decimal places keep more of the original: 1 is exact for MXFP4, 2 to 3 for BF16, 6 for FP32. The condensed file above is the smaller one.</p>
       <div class="grid">
         <label><span>Working precision (decimal places)</span>
           <select id="c-prec">
@@ -164,8 +204,8 @@
 
   <script src="js/ash-radian.js"></script>
   <script src="js/leatr-beacon.js"></script>
-  <script src="js/stage.js?v=3"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/stage.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
   <script src="js/session-feed.js?v=2"></script>
   <script>
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});

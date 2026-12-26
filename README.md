@@ -14,5 +14,8 @@ A new video needs a new matte, track and packed file: the numbers at the top of 
 
 Matte made with Robust Video Matting (Lin, Yang, Saleemi, Sengupta). Typeface: Instrument Sans, SIL Open Font License (`fonts/InstrumentSans-OFL.txt`).
 
+## The calculator
+Compares the weight file you download with its exact condensed conversion (.s64c). The shares are in `FILES` in `js/app.js` and come from converting Ergo (`tools/transmute/SPEC.md` sections 7, 10 and 12, `group_report.json`): BF16 0.666, MXFP4 0.82 (first expert layer 0.70), FP32 1.03, whole Ergo model about 0.815 (projected). Update them there when new models are measured.
+
 ## Model tools
 `tools/transmute/` converts model weights to and from Shell 64. See its README and SPEC.

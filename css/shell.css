@@ -44,7 +44,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #dock-toggle { -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: var(--glass) !important; }
 #dock button.primary, #dock .modes button.active { background: var(--gold); border-color: transparent; color: #1b1206; font-weight: 650; }
 #dock .more { margin-left: auto; }
-.fields { display: grid; grid-template-columns: 1.5fr 1fr 1.3fr 1fr; gap: 12px; }
+.fields { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 12px; }
 #reflex .fields { grid-template-columns: 2.4fr 1fr 1fr; }
 label { display: block; font-size: 14px; color: var(--soft); min-width: 0; }
 label > span { display: block; margin-bottom: 5px; }
@@ -79,6 +79,8 @@ th { color: var(--soft); font-weight: 550; font-size: 14px; }
 .note { margin: 12px 0 0; color: var(--soft); font-size: 14px; max-width: 74ch; }
 .formula { margin: 12px 0 0; color: var(--teal); font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.result { display: none; }
+
 /* ---------- upright screens: the picture on top, the controls below it ---------- */
 @media (max-aspect-ratio: 5/4) {
   #scene { position: sticky; inset: auto; top: 0; height: min(92.6vw, 58svh); }
@@ -87,9 +89,12 @@ th { color: var(--soft); font-weight: 550; font-size: 14px; }
   .modes { display: flex; gap: 8px; }
   .hot { visibility: hidden; }
   .fields, #reflex .fields { grid-template-columns: 1fr 1fr; }
+  #weight .fields label:nth-child(2) { grid-column: 1 / -1; grid-row: 1; }
   #reflex .fields .wide { grid-column: 1 / -1; }
+  .result { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 16px 0 2px; }
+  .result dt { color: var(--soft); font-size: 14px; } .result dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; } .result .gold { color: var(--gold); }
   .row { flex-wrap: wrap; margin-top: 14px; }
-  .presets { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  #dock .presets { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; } #dock .presets button { padding: 0 6px; }
   #dock .more { margin: 0; width: 100%; }
   #dock .primary { flex: 1; }
   #reflex .row { flex-wrap: nowrap; } #reflex .more { width: auto; flex: 1; }
@@ -110,3 +115,7 @@ th { color: var(--soft); font-weight: 550; font-size: 14px; }
 .no-stage .top img { width: 60px; height: 60px; border-radius: 14px; } .no-stage .top h1 { margin: 0; font-size: 24px; letter-spacing: .12em; color: var(--gold); } .no-stage .top p { margin: 2px 0 0; color: var(--soft); }
 .no-stage .modes { display: flex; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.stat .gold, .stat b.gold { color: var(--gold); }
+.presets.inset { margin: 0 0 16px; }
+.note a { color: var(--teal); }
+.stats { row-gap: 14px; }

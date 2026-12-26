@@ -44,14 +44,14 @@
 
   function formatBytes(bytes) {
     if (!(bytes > 0)) return "0 B";
-    const units = ["B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB"];
+    const units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
     let value = bytes;
     let i = 0;
-    while (value >= 1024 && i < units.length - 1) {
-      value /= 1024;
+    while (value >= 1000 && i < units.length - 1) {
+      value /= 1000;
       i += 1;
     }
-    const digits = value >= 100 ? 2 : value >= 10 ? 3 : 4;
+    const digits = value >= 100 ? 1 : 2;
     return value.toFixed(digits) + " " + units[i];
   }
 
@@ -107,15 +107,60 @@
     $("s-meta").textContent = metaShare.toFixed(4) + "%";
     const gTerm = group > 0 ? "groups × (" + scale + " scale + " + zp + " zero-point + " + extra + " extra)" : "0";
     $("w-formula").textContent = "Total bits = parameters × " + qBits + " + " + gTerm + " + overhead. Groups = " + bitsLabel(groups) + ".";
-    const shellBytes = convert(params);
-    setView({ mode: "weight", op: weight.op || "weight", bits: qBits, quant: formatBytes(total / 8), dense: formatBytes(dense / 8), base: $("w-base").value,
-      ratio: ratio >= 1000 ? Math.round(ratio) + "×" : ratio.toFixed(2) + "×", saved: saved.toFixed(1) + "%", share: dense > 0 ? total / dense : 0,
-      shell: $("c-shell").textContent, shellShare: dense > 0 ? shellBytes * 8 / dense : 0 });
-    say($("s-quant").textContent + ", " + $("s-ratio").textContent + " smaller");
+    convert(params);
+    const file = fileCompare(params);
     emit(weight.op || "weight", "weight", { params: params, qbits: qBits, baseBits: baseBits, group: group,
       quantBytes: Math.round(total / 8), denseBytes: Math.round(dense / 8), ratio: Number(ratio.toFixed(4)),
-      precision: Number($("c-prec").value) || 1, shellBytes: shellBytes });
+      precision: Number($("c-prec").value) || 1, shellBytes: Math.round(file.out) });
     weight.op = null;
+  }
+
+  /* The download against its exact condensed conversion (.s64c). bits = original bits per weight, block scales included.
+     share = converted / original, low..high = the spread seen. All from converting Ergo: tools/transmute/SPEC.md sections 7, 10, 12
+     and group_report.json. bf16: five BF16 groups, 1.950 GB -> 1.300 GB. mx4: whole expert shards, 0.82 for layers 3-5 and 0.70 for
+     layer 1. f32: stored directly, 33-bit states for 32-bit values. ergo: 626.1 GB, projected 500-520 GB. */
+  const FILES = {
+    bf16: { name: "BF16", bits: 16, share: 0.666, low: 0.657, high: 0.704, states: "about 6,000", on: "1.95 GB of attention and feed-forward weights",
+      why: "BF16 has 65,536 possible values, but a layer uses only about 6,000 of them, and some far more than others." },
+    mx4: { name: "MXFP4", bits: 4.25, share: 0.82, low: 0.70, high: 0.82, states: "15 + scales", on: "expert layers, 9.71 GB each",
+      why: "4-bit weights are already packed tightly, so there is less left to remove. Layers differ: the first expert layer reached 0.70, the next three 0.82." },
+    f32: { name: "FP32", bits: 32, share: 33 / 32, low: 33 / 32, high: 33 / 32, states: "almost all", on: "embeddings and norms",
+      why: "Full-precision weights almost never repeat, so there is nothing to store once. An exact Shell 64 copy is about 3% larger than the original." },
+    ergo: { name: "Ergo mix", bits: 626.1e9 * 8 / 1105230000000, share: 0.815, low: 0.80, high: 0.83, states: "by layer", on: "whole model, projected from the first shards",
+      why: "Mostly 4-bit experts, with BF16 attention and FP32 embeddings. The projection is 500 to 520 GB from 626.1 GB." },
+  };
+  let sizing = false; // true while the person is typing a file size
+  function clock(bytes) {
+    const m = bytes * 8 / 1e8 / 60;
+    return m < 1 ? "under a minute" : m < 90 ? Math.round(m) + " min" : m < 2880 ? (m / 60).toFixed(1) + " hours" : (m / 1440).toFixed(1) + " days";
+  }
+  function fileCompare(params) {
+    const t = FILES[$("f-type").value] || FILES.bf16;
+    const src = params * t.bits / 8, out = src * t.share, diff = src - out, smaller = diff >= 0;
+    const pct = Math.abs(1 - t.share) * 100, by = pct.toFixed(0) + "% " + (smaller ? "smaller" : "larger");
+    if (!sizing) $("f-size").value = src > 0 ? String(Number((src / 1e9).toPrecision(4))) : "";
+    $("f-src").textContent = formatBytes(src);
+    const quick = { src: formatBytes(src), out: formatBytes(out), by: by };
+    document.querySelectorAll("[data-r]").forEach((d) => { d.textContent = quick[d.dataset.r]; });
+    $("f-out").textContent = formatBytes(out);
+    $("f-diff").textContent = formatBytes(Math.abs(diff)) + (smaller ? " smaller" : " larger");
+    $("f-share").textContent = (t.share * 100).toFixed(1) + "%";
+    $("f-bits").textContent = Number(t.bits.toFixed(2)) + " → " + (t.bits * t.share).toFixed(1);
+    $("f-states").textContent = t.states;
+    $("f-range").textContent = t.low === t.high ? "fixed" : formatBytes(src * t.low) + " to " + formatBytes(src * t.high);
+    $("f-time").textContent = clock(src) + " → " + clock(out);
+    $("f-why").textContent = t.why;
+    if (!$("f-rows").firstChild) Object.keys(FILES).forEach((k) => {
+      const f = FILES[k], tr = document.createElement("tr");
+      [f.name, Number(f.bits.toFixed(2)), (f.bits * f.share).toFixed(1), f.low === f.high ? f.share.toFixed(2) : f.share.toFixed(2) + " (" + f.low.toFixed(2) + " to " + f.high.toFixed(2) + ")", f.on].forEach((c) => {
+        const td = document.createElement("td"); td.textContent = c; tr.appendChild(td);
+      });
+      $("f-rows").appendChild(tr);
+    });
+    setView({ mode: "weight", op: weight.op || "weight", type: t.name, src: formatBytes(src), out: formatBytes(out), share: t.share, by: by, smaller: smaller,
+      saved: formatBytes(Math.abs(diff)) + (smaller ? " saved" : " more"), bits: Number(t.bits.toFixed(2)) + " to " + (t.bits * t.share).toFixed(1) + " bits a weight, exact", levels: t === FILES.mx4 || t === FILES.ergo ? 16 : 64 });
+    say("Weight file " + formatBytes(src) + ", Shell 64 file " + formatBytes(out) + ", " + by);
+    return { src: src, out: out };
   }
 
   function angleBits(prec) {
@@ -171,6 +216,16 @@
     $(id).addEventListener("input", weight);
     $(id).addEventListener("change", weight);
   });
+  $("f-type").addEventListener("change", () => { weight.op = "convert"; weight(); });
+  $("f-size").addEventListener("input", () => {
+    const t = FILES[$("f-type").value], gb = Number($("f-size").value);
+    if (!(gb > 0)) return;
+    sizing = true; $("w-params").value = String(Math.round(gb * 1e9 * 8 / t.bits)); weight(); sizing = false;
+  });
+  document.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => {
+    const [params, type] = b.dataset.file.split(":");
+    $("w-params").value = params; $("f-type").value = type; weight.op = "preset"; weight();
+  }));
   $("c-prec").addEventListener("change", () => { weight.op = "convert"; weight(); });
   weight();
 

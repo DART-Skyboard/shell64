@@ -26,7 +26,7 @@ float glassZ(float x){return ${KZ}*(1.-x*x/${(GA * GA).toFixed(4)});}`;
 precision highp float;precision highp int;
 layout(location=0) in vec3 aA;layout(location=1) in vec4 aCA;layout(location=2) in vec3 aB;layout(location=3) in vec4 aCB;layout(location=4) in vec3 aM;
 ${POSE}
-uniform float uT,uPx,uWalk,uQ,uBurst,uWave,uKeep,uCubeS,uOut;uniform int uCube;uniform mat3 uSpin;uniform vec3 uAt;uniform vec4 uPtr;uniform vec3 uWaveC;
+uniform float uT,uPx,uWalk,uQ,uBurst,uWave,uKeep,uCubeS,uPack,uOut;uniform int uCube;uniform mat3 uSpin;uniform vec3 uAt;uniform vec4 uPtr;uniform vec3 uWaveC;
 out vec4 vC;
 float h1(float n){return fract(sin(n*12.9898)*43758.5453);}
 vec3 swirl(vec3 p,float t){return vec3(sin(p.y*3.1+t*1.3)+cos(p.z*2.3-t),sin(p.z*2.7+t*1.1)+cos(p.x*2.9+t*.7),sin(p.x*3.3-t*.9)+cos(p.y*2.1+t*1.2));}
@@ -43,6 +43,8 @@ void main(){
     float len=length(p)+1e-4;p*=1.+uBurst*(.35+r*1.5)*(.4+.6*sin(len*9.-uT*3.));
     if(aM.x>=0.){float d=uWalk-aM.x;glow=.55+2.6*exp(-max(d,0.)*.22)*step(-.2,d)+.35*step(0.,d);if(aM.z>.5){size*=1.35;glow*=1.1+.35*sin(uT*2.6+aM.x);}if(abs(d)<.7)size*=1.7;}
     float w=len*1.25-uWave*2.4;glow+=2.2*exp(-w*w*70.)*step(.001,uWave)*(1.-uWave);
+    /* the outer frame is the original file's volume; the maze inside takes up the Shell 64 file's share of it */
+    if(aM.x>-.2||aM.x<-.5)p*=uPack;
     p=uSpin*p*uCubeS+uAt;
   }else{
     vec3 c=uAt+(vec3(r,r2,h1(id*.51))-.5)*.5;
@@ -210,17 +212,19 @@ void main(){
   retarget(blocks.dust[0], blocks.dust[1], function (i, n, o) { o.x = rnd() * 3.6 - 1.8; o.y = rnd() * 1.7 - .8; o.z = .15 + rnd() * 2.6; o.c = rnd() < .2 ? GOLD : ICE; o.a = .16; o.s = -2; });
 
   /* ---------- what the calculator says ---------- */
-  var view = null, sess = null, walk = 0, ticked = -1, tickAt = 0, burst = 0, wave = 0, waveOn = 0, qNow = 0, qTo = 16, wide = true;
+  var view = null, sess = null, walk = 0, ticked = -1, tickAt = 0, burst = 0, wave = 0, waveOn = 0, qNow = 0, qTo = 64, pack = 1, packTo = 1, wide = true;
   var LX = -1.66;
   function textFor(v) {
     var L = [], k = wide ? 1 : 1.35, w = wide ? 1.22 : 1.5;
     if (v.mode === "weight") {
-      L.push({ t: "Quantized", x: LX, y: wide ? -.5 : -.54, h: .1 * k, c: GOLD, w: 550, a: .85 }, { t: v.quant, x: LX - .01, y: -.255, h: .27 * k, w: 650, max: w });
-      var full = w * .98, q = Math.max(.012, Math.min(1, v.share)) * full, s = Math.max(.012, Math.min(1, v.shellShare)) * full, y = -.16 + (k - 1) * .1;
-      L.push({ rect: [LX, y, full, .085], c: BLUE, a: .4, hollow: 1, d: .22, z: .03 }, { rect: [LX, y, q, .085], c: ICE, a: .75, d: .6, z: .03 });
-      L.push({ t: v.base + "  " + v.dense, x: LX, y: y + .195 * k, h: .088 * k, c: DIM, w: 550, a: .85, max: w });
-      L.push({ t: v.ratio, x: LX - .005, y: y + .44 * k, h: .2 * k, w: 650, max: w * .55 }, { t: v.saved + " saved", x: LX + w * (wide ? .58 : .46), y: y + .44 * k, h: .088 * k, c: TEAL, w: 550, a: .9 });
-      if (wide) L.push({ rect: [LX, .36, full, .05], c: BLUE, a: .35, hollow: 1, d: .22, z: .03 }, { rect: [LX, .36, s, .05], c: GOLD, a: .75, d: .6, z: .03 }, { t: "Shell 64 index  " + v.shell, x: LX, y: .515, h: .088, c: GOLD, w: 550, a: .9, max: w });
+      /* the file you download, over the same file in Shell 64. Both bars share one scale. */
+      var top = Math.max(1, v.share), full = w * .98 / top, out = w * .98 * v.share / top, G = GOLD, B = wide ? 1 : 1.15;
+      L.push({ t: "Weight file, " + v.type, x: LX, y: -.52, h: .092 * B, c: DIM, w: 550, a: .95, max: w }, { t: v.src, x: LX - .01, y: -.305, h: .225 * B, w: 650, max: w });
+      L.push({ rect: [LX, -.255, full, .07], c: ICE, a: .7, d: .5, z: .03 });
+      L.push({ t: "Shell 64 file", x: LX, y: -.055, h: .092 * B, c: G, w: 600, a: .95 }, { t: v.out, x: LX - .01, y: .185, h: .27 * B, c: [255, 206, 132], w: 650, max: w });
+      L.push({ rect: [LX, .235, full, .07], c: BLUE, a: .45, hollow: 1, d: .3, z: .03 }, { rect: [LX, .235, out, .07], c: G, a: .8, d: .6, z: .03 });
+      L.push({ t: v.by, x: LX, y: .455, h: (wide ? .135 : .19), c: v.smaller ? TEAL : CORAL, w: 650, max: w });
+      if (wide) L.push({ t: v.saved + ", same exact weights", x: LX, y: .57, h: .08, c: DIM, w: 550, a: .95, max: w });
     } else {
       var tk = v.tokens.slice(0, 9), n = Math.max(3, tk.length), st = Math.min(.42, w / n), h = Math.min(.3 * k, st * 1.35);
       L.push({ t: "Reflex", x: LX, y: -.5, h: .1 * k, c: GOLD, w: 550, a: .85 });
@@ -241,7 +245,7 @@ void main(){
   function draw(pull) { if (view) setBlock("main", textFor(view), pull); }
   var pend = 0, first = true;
   window.addEventListener("s64:view", function (e) {
-    view = e.detail; qTo = view.mode === "weight" ? Math.max(2, Math.min(64, Math.pow(2, view.bits))) : 0;
+    view = e.detail; qTo = view.mode === "weight" ? view.levels : 64; packTo = view.mode === "weight" ? Math.cbrt(view.share) : 1; if (view.user && view.mode === "weight") pack = 1.12;
     paintButtons(); clearTimeout(pend);
     pend = setTimeout(function () {
       draw(first || !view.user ? .25 : 1);
@@ -254,12 +258,12 @@ void main(){
 
   function brief(t) { if (t.length <= 20) return t; t = t.slice(0, 21); return t.slice(0, Math.max(8, t.lastIndexOf(" "))).replace(/ (and|or|of|the)$/, ""); }
   function ticker(i) {
-    var n = sess.path[i], e = n.ev[n.ev.length - 1], k = wide ? 1 : 1.4, x = LX, y = wide ? .675 : .74;
+    var n = sess.path[i], e = n.ev[n.ev.length - 1], k = wide ? 1 : 1.4, x = LX, y = wide ? .69 : .72;
     var h = .092 * k, sw = (tx.font = "600 100px " + FONT, tx.letterSpacing = "0px", tx.measureText(e.state).width / 100 * h) + .06;
-    setBlock("tick", [
+    setBlock("tick", wide ? [
       { t: (sess.source === "live" ? "Live session" : "Example session") + ", step " + i, x: x, y: y, h: .07 * k, c: DIM, w: 550, a: .9, d: 1.2 },
       { t: e.state, x: x, y: y + .105 * k, h: h, c: GOLD, w: 600, a: .95, d: 1.2 },
-      { t: brief(e.label) + (e.detail && e.detail.length < 14 ? " " + e.detail : ""), x: x + sw, y: y + .105 * k, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.25 - sw, d: 1.2 }], .1);
+      { t: brief(e.label) + (e.detail && e.detail.length < 14 ? " " + e.detail : ""), x: x + sw, y: y + .105 * k, h: h, c: CAT[e.cat] || PALE, w: 650, max: 1.25 - sw, d: 1.2 }] : [{ t: brief(e.label), x: x, y: y + .06, h: .13, c: CAT[e.cat] || PALE, w: 650, max: 1.4, d: 1.2 }], .1);
   }
 
   /* ---------- the two buttons in the picture ---------- */
@@ -349,7 +353,7 @@ void main(){
       h[0].tabIndex = x + w < cw ? 0 : -1;
     });
     burst *= Math.exp(-dt * 1.7); if (waveOn) { wave += dt * .62; if (wave >= 1) { wave = 0; waveOn = 0; } }
-    qNow += (qTo - qNow) * (1 - Math.exp(-dt * 4));
+    qNow += (qTo - qNow) * (1 - Math.exp(-dt * 4)); pack += (packTo - pack) * (1 - Math.exp(-dt * 1.6));
     if (!drag) { vyaw += (.2 - vyaw) * (1 - Math.exp(-dt * 1.4)); yaw += vyaw * dt * (still ? 0 : 1); pitch += (-.32 - pitch) * (1 - Math.exp(-dt * .5)); }
     ptr.on += (ptr.to - ptr.on) * (1 - Math.exp(-dt * 7)); if (sxy) { var r = cv.getBoundingClientRect(), g = toGlass(f, sxy.clientX - r.left, sxy.clientY - r.top); ptr.x = g[0]; ptr.y = g[1]; }
     if (sess) {
@@ -363,7 +367,7 @@ void main(){
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
     common(PP); var U = PP.u;
     gl.uniform1f(U.uT, T); gl.uniform1f(U.uPx, scale * dpr / Math.sqrt(keep)); gl.uniform1f(U.uWalk, walk); gl.uniform1f(U.uQ, qNow > 60 ? 0 : qNow); gl.uniform1f(U.uBurst, burst * .8); gl.uniform1f(U.uWave, wave);
-    gl.uniform1f(U.uKeep, keep); gl.uniform1f(U.uCubeS, (wide ? 1.3 : 1.12) * (1 - .12 * burst)); gl.uniform1f(U.uOut, show); gl.uniform1i(U.uCube, NC); gl.uniform3fv(U.uAt, at); gl.uniform3f(U.uWaveC, at[0], at[1], at[2]);
+    gl.uniform1f(U.uKeep, keep); gl.uniform1f(U.uCubeS, (wide ? 1.3 : 1.12) * (1 - .12 * burst)); gl.uniform1f(U.uOut, show); gl.uniform1f(U.uPack, pack); gl.uniform1i(U.uCube, NC); gl.uniform3fv(U.uAt, at); gl.uniform3f(U.uWaveC, at[0], at[1], at[2]);
     gl.uniform4f(U.uPtr, ptr.x, ptr.y, ptr.on, 0); gl.uniformMatrix3fv(U.uSpin, false, [cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
     gl.bindVertexArray(va); gl.drawArrays(gl.POINTS, 0, N);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); common(QP); gl.uniform1i(QP.u.uTex, 3); gl.uniform4fv(QP.u.uRect, RECT); gl.bindVertexArray(qv); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 18);
